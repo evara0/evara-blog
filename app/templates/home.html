@@ -1,5 +1,31 @@
-<section class="articles-section" aria-labelledby="articles-heading">
-  <div class="section-heading"><h1 id="articles-heading">最新技术文章</h1></div>
+{% if signature %}
+<div class="home-signature">
+  {% if mood_emoji %}<span class="home-mood-emoji">{{ mood_emoji }}</span>{% endif %}
+  <p class="site-signature">{{ signature }}</p>
+</div>
+{% endif %}
+
+<section class="home-articles" aria-labelledby="articles-heading">
+  <div class="home-section-heading">
+    <h1 id="articles-heading">最新技术文章</h1>
+    <a class="column-link" href="/blog">查看技术博客 <span aria-hidden="true">↗</span></a>
+  </div>
   {% include "_article_list.html" %}
-  <a class="column-link all-articles" href="/blog">查看技术博客 <span aria-hidden="true">↗</span></a>
+</section>
+
+<section class="home-now" aria-labelledby="now-heading">
+  <div class="home-section-heading">
+    <h2 id="now-heading">正在做</h2>
+    <a class="column-link" href="/now">查看正在做 <span aria-hidden="true">↗</span></a>
+  </div>
+  {% if note %}
+  <article class="home-note">
+    <time datetime="{{ note.date }}">{{ note.date }}</time>
+    <p class="note-text">{{ note.content }}</p>
+  </article>
+  {% elif note_error %}
+  <p class="home-empty">暂时无法读取便签，请刷新重试。</p>
+  {% else %}
+  <p class="home-empty">还没有正在做的记录。</p>
+  {% endif %}
 </section>

@@ -68,7 +68,7 @@ def read_article(root: Path, slug: str, today: date | None = None, *, include_bo
         return None
 
 
-def list_articles(root: Path) -> list[Article]:
+def list_articles(root: Path, *, today: date | None = None) -> list[Article]:
     try:
         entries = list(root.iterdir())
     except (FileNotFoundError, NotADirectoryError):
@@ -76,7 +76,11 @@ def list_articles(root: Path) -> list[Article]:
     except OSError as exc:
         LOG.warning("Cannot read article directory: %s", exc)
         return []
-    articles = [article for entry in entries if (article := read_article(root, entry.name, include_body=False))]
+    articles = []
+    for entry in entries:
+        article = read_article(root, entry.name, today=today, include_body=False)
+        if article is not None:
+            articles.append(article)
     return sorted(articles, key=lambda article: (-article.date.toordinal(), article.slug))
 
 

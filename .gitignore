@@ -12,9 +12,13 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
-notes/*.txt
-/articles/
-/signature.txt
+
+# Local site content. Format examples and the notes placeholder are shared.
+/resources/notes/*.txt
+/resources/moods/
+/resources/articles/
+/resources/signature.txt
+
 dist/
 backups/
 release-records/

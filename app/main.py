@@ -21,15 +21,28 @@ from app.technical_blog import load_technical_articles, render_technical_blog
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "app" / "static"
-NOTES_DIR = BASE_DIR / "notes"
-SIGNATURE_FILE = BASE_DIR / "signature.txt"
+RESOURCES_DIR = BASE_DIR / "resources"
+NOTES_DIR = RESOURCES_DIR / "notes"
+MOODS_DIR = RESOURCES_DIR / "moods"
+SIGNATURE_FILE = RESOURCES_DIR / "signature.txt"
 ARTICLES_FILE = BASE_DIR / "app" / "articles.json"
-MARKDOWN_ARTICLES_DIR = BASE_DIR / "articles"
+MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
 TECHNICAL_ARTICLES_FILE = BASE_DIR / "app" / "technical_articles.json"
 TEMPLATES_DIR = STATIC_DIR.parent / "templates"
 templates = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=select_autoescape(["html"]))
 ARTICLES_PREVIEW = False
 MONTH_PATTERN = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
+EMOJI_COMPONENT = (
+    r"[\u00A9\u00AE\u203C\u2049\u2122\u2139\u2194-\u21AA\u231A-\u23FA"
+    r"\u24C2\u25AA-\u27BF\u2934\u2935\u2B05-\u2B55\u3030\u303D\u3297\u3299"
+    r"\U0001F170-\U0001F251\U0001F300-\U0001FAFF]"
+    r"\uFE0F?[\U0001F3FB-\U0001F3FF]?"
+)
+MOOD_EMOJI_PATTERN = re.compile(
+    rf"{EMOJI_COMPONENT}(?:\u200D{EMOJI_COMPONENT})*"
+    r"|[\U0001F1E6-\U0001F1FF]{2}"
+    r"|[0-9#*]\uFE0F?\u20E3"
+)
 
 app = FastAPI(title="EVARA'S BLOG", docs_url=None, redoc_url=None)
 @app.get("/static/me.html", include_in_schema=False)
@@ -51,19 +64,22 @@ def old_technical_blog() -> RedirectResponse:
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
-def read_signature() -> str:
+def read_text_or_empty(path: Path) -> str:
     try:
-        return SIGNATURE_FILE.read_text(encoding="utf-8-sig").strip()
+        return path.read_text(encoding="utf-8-sig").strip()
     except (OSError, UnicodeError):
         return ""
 
 
+def read_signature() -> str:
+    return read_text_or_empty(SIGNATURE_FILE)
+
+
 def render_page(filename: str, *, directory: Path = STATIC_DIR, **fragments: str) -> HTMLResponse:
-    signature = read_signature()
+    signature = read_signature() if filename != "index.html" else ""
     footer = ""
     if signature:
-        footer_class = "site-footer home-footer" if filename == "index.html" else "site-footer"
-        footer = f'<footer class="{footer_class}"><p class="site-signature">{escape(signature)}</p></footer>'
+        footer = f'<footer class="site-footer"><p class="site-signature">{escape(signature)}</p></footer>'
     page = (directory / filename).read_text(encoding="utf-8-sig")
     fragments["SITE_FOOTER"] = footer
     page = re.sub(r"<!-- ([A-Z_]+) -->", lambda match: fragments.get(match[1], match[0]), page)
@@ -72,8 +88,24 @@ def render_page(filename: str, *, directory: Path = STATIC_DIR, **fragments: str
 
 @app.get("/", include_in_schema=False)
 def home() -> HTMLResponse:
-    latest = list_articles(MARKDOWN_ARTICLES_DIR)[:8]
-    return render_page("index.html", HOME_ARTICLES=templates.get_template("home.html").render(articles=latest))
+    today = date.today()
+    signature = read_signature()
+    mood_path = MOODS_DIR / f"{today.isoformat()}.txt"
+    mood = read_text_or_empty(mood_path) if signature and not mood_path.is_symlink() else ""
+    note_error = False
+    try:
+        note = current_note(NOTES_DIR, today)
+    except (OSError, UnicodeError):
+        note = None
+        note_error = True
+    content = templates.get_template("home.html").render(
+        mood_emoji=mood if MOOD_EMOJI_PATTERN.fullmatch(mood) else "",
+        signature=signature,
+        articles=list_articles(MARKDOWN_ARTICLES_DIR, today=today)[:2],
+        note=note,
+        note_error=note_error,
+    )
+    return render_page("index.html", HOME_CONTENT=content)
 
 
 @app.get("/now", include_in_schema=False)

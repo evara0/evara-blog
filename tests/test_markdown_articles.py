@@ -34,12 +34,13 @@ class ArticleTests(unittest.TestCase):
             self.write(f"post-{n}", f"title: 第{n}篇\ndate: 2020-01-{n+1:02}\nsummary: 摘要\ntags: []\n")
         home = self.client.get("/").text
         listing = self.client.get("/blog").text
-        self.assertEqual(home.count('class="article-row"'), 8)
-        for n in range(2, 10):
+        self.assertEqual(home.count('class="article-row"'), 2)
+        for n in (8, 9):
             self.assertIn(f'href="/blog/post-{n}"', home)
-        self.assertNotIn('href="/blog/post-0"', home)
-        self.assertNotIn('href="/blog/post-1"', home)
-        self.assertLess(home.index("第9篇"), home.index("第2篇"))
+        for n in range(8):
+            self.assertNotIn(f'href="/blog/post-{n}"', home)
+        self.assertLess(home.index("第9篇"), home.index("第8篇"))
+        self.assertEqual(listing.count('class="article-row"'), 10)
         self.assertIn('href="#ai-coding-workflow"', listing)
         self.assertIn('href="/articles"', self.client.get("/blog/post-9").text)
         self.assertIn('href="/blog" aria-current="page"', self.client.get("/blog/post-9").text)

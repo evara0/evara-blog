@@ -2,7 +2,7 @@
 
 使用 FastAPI 和原生 HTML/CSS/JavaScript 的轻量个人博客，无数据库、在线编辑或前端编译步骤。
 
-- `/`：主页，按日期倒序展示最多 8 篇已发布的 Markdown 技术文章，并保留“正在做”入口。
+- `/`：主页，依次展示签名与可选的心情表情、最近发布的两篇 Markdown 技术文章、最近一天的正在做便签。
 - `/now`：最近便签、月历与逐条翻页。
 - `/projects`：个人项目。
 - `/blog`：技术博客，包含 Markdown 文章目录和原有技术文章；`/blog/<slug>` 阅读 Markdown 正文。
@@ -25,30 +25,37 @@ uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 2526
 
 Node.js 只用于保留的旧宇宙行为测试，不是网站运行依赖，无需 npm 安装。
 
-## 写便签与签名
+## 管理站点内容
 
-便签位于项目根目录 `notes/`，UTF-8 文本，文件名必须是有效日期，例如：
+影响站点显示的 TXT 和 Markdown 内容统一放在项目根目录的 `resources/`。
 
 ```text
-notes/
-├── 2026-09-20.txt
-└── 2026-09-23.txt
+resources/
+├── signature.txt               # 签名
+├── moods/YYYY-MM-DD.txt        # 当天的可选表情
+├── notes/YYYY-MM-DD.txt        # 正在做便签
+├── articles/<slug>/index.md    # 技术文章，配图放在所属文章目录
+└── examples/                  # 签名和文章格式示例
 ```
+
+可在 `resources/moods/YYYY-MM-DD.txt` 中选填一个常见表情，例如 🌿 或 ☀️，文件使用 UTF-8。首页读取服务器当天的文件，把表情放在签名前。留空或省略该文件时只显示签名，修改后刷新即可。
+
+便签位于 `resources/notes/`，使用 UTF-8，文件名必须是有效日期，例如 `2026-09-23.txt`。
 
 保存后刷新即可。页面展示不晚于运行环境当天的最近便签；未来日期可出现在月历，但不会提前成为最新内容。月度便签从新到旧，每页一条；按钮、日期点击和最新便签定位可以切换当前页。文件文本作为文字展示，保留换行。
 
-各页页尾请求时读取根目录 `signature.txt`，支持 UTF-8 BOM、多行与纯文本 HTML 转义。首次可复制 `signature.example.txt` 并编辑，保存后刷新生效；缺失、空白、不可读或编码错误时省略页尾。
+首页顶部直接展示 `resources/signature.txt` 的内容，其他页面在页尾展示。文件支持 UTF-8 BOM、多行和 HTML 纯文本转义。首次可将 `resources/examples/signature.example.txt` 复制为 `resources/signature.txt` 并编辑，保存后刷新生效。缺失、空白、不可读或编码错误时省略签名区域。
 
-实际便签和签名由使用者单独维护，默认不进入 Git。运行时没有写入 API或内容自动同步机制。
+实际心情、便签、签名和 Markdown 文章由使用者维护，默认不进入 Git。`resources/examples/` 和 `resources/notes/.gitkeep` 随源码纳入版本管理。已有环境升级时，在暂存文件前将旧根目录下的 `signature.txt`、`moods/`、`notes/` 和 `articles/` 移到 `resources/`，保留相对结构。目标同名内容先核对再迁移。重启服务后，原页面地址可继续使用。
 
 ## 修改页面
 
 | 内容 | 文件 |
 | --- | --- |
-| 主页与正在做 | `app/static/index.html`、`now.html` |
+| 主页与正在做 | `app/static/index.html`、`app/templates/home.html`、`app/static/now.html` |
 | 公共样式与便签交互 | `app/static/style.css`、`app.js` |
 | 栏目与个人内容 | `app/static/projects.html`、`records.html`、`record-media.html`、`me.html` |
-| 技术文章内容 | `articles/<slug>/index.md`、`app/technical_articles.json` |
+| 技术文章内容 | `resources/articles/<slug>/index.md`、`app/technical_articles.json` |
 | 技术博客模板与排版 | `app/templates/blog.html`、`app/static/technical-blog.css` |
 | 文章页面与样式 | `app/templates/articles.html`、`app/static/articles/` |
 | 保留的旧宇宙页面 | `app/legacy/me.html`；相关资源 `app/static/me.css`、`me.js`、`me-scene.js` |
@@ -59,7 +66,7 @@ notes/
 
 ## 发布 Markdown 技术文章
 
-每篇文章放在 `articles/<slug>/index.md`，其中 slug 使用小写英文字母、数字和连字符，例如 `articles/hello-python/index.md`。可复制 `examples/article/` 作为起点；示例不会自动发布。文件使用 UTF-8，开头为 YAML front matter：
+每篇文章放在 `resources/articles/<slug>/index.md`，其中 slug 使用小写英文字母、数字和连字符，例如 `resources/articles/hello-python/index.md`。可复制 `resources/examples/article/` 作为起点；示例不会自动发布。文件使用 UTF-8，开头为 YAML front matter：
 
 ```markdown
 ---
@@ -77,7 +84,7 @@ draft: false
 
 `title`、`date`、`summary`、`tags` 必填；标题与摘要为非空字符串，日期为 `YYYY-MM-DD`，标签为字符串列表（可以为空）。`draft` 可省略，默认为 `false`，设为 `true` 时不公开。日期晚于服务器本地当天、元数据无效或文件无法读取的文章不会出现在列表，正文和图片也返回 404；无效条目会在服务日志中提示。相同日期按 slug 排序。保存或新增文件后刷新即可，无需重启。
 
-正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在同一文章目录或其子目录，使用相对路径；支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。`articles/` 默认被 Git 忽略，实际文章和配图由使用者维护，不随共享源码提交；要备份或发布内容需自行安排。
+正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在同一文章目录或其子目录，使用相对路径；支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。`resources/articles/` 默认被 Git 忽略，实际文章和配图由使用者维护，不随共享源码提交；要备份或发布内容需自行安排。
 
 ## 维护原有技术博客文章
 

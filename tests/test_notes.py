@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -31,6 +31,62 @@ class PageElements(HTMLParser):
 
 
 class BlogPageTests(unittest.TestCase):
+    def test_home_daily_mood_emoji_and_latest_note(self):
+        today = date.today()
+        yesterday = today - timedelta(days=1)
+        older = today - timedelta(days=2)
+        tomorrow = today + timedelta(days=1)
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            moods, notes = root / "moods", root / "notes"
+            moods.mkdir()
+            notes.mkdir()
+            signature = root / "signature.txt"
+            signature.write_text("测试签名", encoding="utf-8")
+            (moods / f"{yesterday}.txt").write_text("😎", encoding="utf-8")
+            (moods / f"{tomorrow}.txt").write_text("🥳", encoding="utf-8")
+            (notes / f"{older}.txt").write_text("过去便签", encoding="utf-8")
+            latest_note = notes / f"{yesterday}.txt"
+            latest_note.write_text("最近便签\n<b>继续</b>", encoding="utf-8")
+            (notes / f"{tomorrow}.txt").write_text("未来便签", encoding="utf-8")
+
+            with (
+                patch("app.main.MOODS_DIR", moods),
+                patch("app.main.NOTES_DIR", notes),
+                patch("app.main.SIGNATURE_FILE", signature),
+                TestClient(app) as client,
+            ):
+                page = client.get("/").text
+                self.assertIn("测试签名", page)
+                self.assertNotIn("home-mood-emoji", page)
+                mood = moods / f"{today}.txt"
+                mood.write_text("☀️", encoding="utf-8-sig")
+                page = client.get("/").text
+                self.assertIn('<span class="home-mood-emoji">☀️</span>', page)
+                self.assertIn("最近便签\n&lt;b&gt;继续&lt;/b&gt;", page)
+                self.assertIn(f'<time datetime="{yesterday}">{yesterday}</time>', page)
+                self.assertEqual(page.count("测试签名"), 1)
+                markers = ["☀️", "测试签名", 'id="articles-heading"', 'id="now-heading"']
+                positions = [page.index(marker) for marker in markers]
+                self.assertEqual(positions, sorted(positions))
+                self.assertNotIn("<time", page[page.index('class="home-signature"'):positions[2]])
+                for hidden in ("每日心情", "个性签名", "😎", "🥳", "过去便签", "未来便签", "<footer"):
+                    self.assertNotIn(hidden, page)
+                self.assertIn("<footer", client.get("/now").text)
+
+                mood.write_text("🧘🏽‍♀️", encoding="utf-8")
+                self.assertIn('<span class="home-mood-emoji">🧘🏽‍♀️</span>', client.get("/").text)
+                for invalid in (b" \n", b"\xff", b"<script>", "🌿☀️".encode(), "旧版心情文本".encode()):
+                    mood.write_bytes(invalid)
+                    self.assertNotIn("home-mood-emoji", client.get("/").text)
+                mood.write_text("🌿", encoding="utf-8")
+                signature.unlink()
+                page = client.get("/").text
+                self.assertNotIn("home-signature", page)
+                self.assertNotIn("🌿", page)
+                latest_note.write_bytes(b"\xff")
+                self.assertIn("暂时无法读取便签", client.get("/").text)
+
     def test_technical_blog_uses_catalog_on_each_request(self):
         record = {
             "slug": "sample-post",
@@ -169,11 +225,11 @@ class BlogPageTests(unittest.TestCase):
                 self.assertEqual(poster.status_code, 200, url)
                 self.assertEqual(poster.headers["content-type"], "image/webp")
 
-    def test_home_does_not_read_notes(self):
+    def test_home_remains_available_when_notes_cannot_be_read(self):
         with patch("app.main.current_note", side_effect=OSError("notes unavailable")), TestClient(app) as client:
             home = client.get("/")
             self.assertEqual(home.status_code, 200)
-            self.assertIn("正在做", home.text)
+            self.assertIn("暂时无法读取便签", home.text)
             self.assertIn('href="/now"', home.text)
 
     def test_personal_page_does_not_read_notes(self):
