@@ -6,7 +6,7 @@
 - `/now`：最近便签、月历与逐条翻页。
 - `/projects`：个人项目。
 - `/blog`：技术博客，包含 Markdown 文章目录和原有技术文章；`/blog/<slug>` 阅读 Markdown 正文。
-- `/records/media`：书籍、影视和音乐记录。
+- `/records/media`：书籍、电影、动漫、剧集、游戏和专辑的封面墙。
 - `/articles`：文章转盘与正文。旧入口 `/records/notes` 跳转到这里。
 - `/me`：个人简介和个人足迹。
 
@@ -67,13 +67,13 @@ resources/
 
 ## 发布书影音记录
 
-在项目根目录创建 `resources/media/records.json`，填写 UTF-8 JSON 数组。可以复制 [虚构条目示例](resources/examples/media.example.json) 到该位置再编辑。数组顺序就是展示顺序，保存后刷新 `/records/media` 即可，无需重启。缺少文件或数组为空时显示空状态，文件打不开、JSON 不完整或必填字段无效时显示读取失败提示。
+在项目根目录创建 `resources/media/records.json`，填写 UTF-8 JSON 数组。可以复制 [虚构条目示例](resources/examples/media.example.json) 到该位置，再把 [示例封面](resources/examples/media-covers/) 复制到 `resources/media/covers/` 后编辑。作品按类别分行，同行按数组顺序展示，保存后刷新 `/records/media` 即可，无需重启。缺少文件或数组为空时显示空状态，文件打不开、JSON 不完整或必填字段无效时显示读取失败提示。
 
 | 字段 | 填写方式 |
 | --- | --- |
 | `title` | 必填，非空标题。搜不到的作品也可直接手填。 |
-| `category` | 必填，`book`（书籍）、`film-tv`（影视）或 `music`（音乐）。 |
-| `cover` | 可选，将允许公开的图片放在 `resources/media/covers/`，填写该目录内的文件名，如 `coast.png`。支持 PNG、JPEG、GIF、WebP 和 AVIF。文件缺失或无法提供时按无图布局显示。 |
+| `category` | 必填，`book`（书籍）、`movie`（电影）、`anime`（动漫）、`series`（剧集）、`game`（游戏）、`album`（专辑）。旧值 `film-tv` 归入电影，`music` 归入专辑。 |
+| `cover` | 可选，将允许公开的图片放在 `resources/media/covers/`，填写该目录内的文件名，如 `coast.png`。支持 PNG、JPEG、GIF、WebP 和 AVIF。文件缺失或无法提供时在相同尺寸的封面位置显示占位。 |
 | `date` | 可选，阅读、观看或聆听的日期，格式为 `YYYY-MM-DD`。 |
 | `rating` | 可选，0 到 10 的数字。 |
 | `comment` | 可选，公开短评，按纯文本显示。 |
@@ -85,7 +85,7 @@ resources/
 
 1. 在 Watcharr 的个人资料处导出观看列表 JSON，将原始导出存放在仓库和站点目录之外。
 2. 在本地打开导出，按标题和观看状态逐条核对，只挑选明确愿意公开的作品。日期确认是观影日期后再填写，评分确认原量纲后再换成十分制。无法确认时省略。当前流程以模拟导出验收，实际实例的导出结构、字段名和含义需按你的版本核对。
-3. 在临时副本中按上表重建所选对象，电影的类别填 `film-tv`。例如，假设导出中有公开的虚构电影「海岸夜行」和未选的「山谷回声」，则只合入 `{"title":"海岸夜行","category":"film-tv","date":"2026-10-02"}`。短评、来源链接和封面逐项核对后才填入。
+3. 在临时副本中按上表重建所选对象，电影的类别填 `movie`。例如，假设导出中有公开的虚构电影「海岸夜行」和未选的「山谷回声」，则只合入 `{"title":"海岸夜行","category":"movie","date":"2026-10-02"}`。短评、来源链接和封面逐项核对后才填入。
 4. 对照现有目录，决定修订还是追加。可用 `uv run --frozen python -m json.tool <待检查文件>` 检查 JSON 语法，再把核对后的数组保存为 `resources/media/records.json`。
 5. 刷新页面，检查公开字段、封面和展示顺序。核对暂存候选和站点发布目录，确保未选记录、私人字段和原始导出都留在站点之外。
 

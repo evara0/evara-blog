@@ -15,7 +15,7 @@ from markupsafe import Markup
 
 from app.articles import load_articles, render_article, render_directory
 from app.markdown_articles import IMAGE_TYPES, image_path, list_articles, read_article, render_article as render_markdown
-from app.media_records import load_media_records, published_cover
+from app.media_records import group_media_records, load_media_records, published_cover
 from app.notes import current_note, monthly_notes
 from app.technical_blog import load_technical_articles, render_technical_blog
 
@@ -198,7 +198,9 @@ def article(slug: str) -> HTMLResponse:
 
 @app.get("/records/media", include_in_schema=False)
 def record_media() -> HTMLResponse:
-    content = templates.get_template("_media_records.html").render(records=load_media_records(MEDIA_DIR))
+    records = load_media_records(MEDIA_DIR)
+    groups = None if records is None else group_media_records(records)
+    content = templates.get_template("_media_records.html").render(groups=groups)
     return render_page("record-media.html", MEDIA_CONTENT=content)
 
 

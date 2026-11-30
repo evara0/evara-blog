@@ -5,15 +5,62 @@
     "date": "2026-10-01",
     "rating": 8.5,
     "comment": "虚构阅读记录，用于演示格式。",
-    "source_url": "https://example.com/"
+    "source_url": "https://example.com/",
+    "cover": "example-book.jpg"
   },
   {
     "title": "海岸夜行",
-    "category": "film-tv",
-    "date": "2026-10-02"
+    "category": "movie",
+    "date": "2026-10-02",
+    "cover": "example-movie.jpg",
+    "rating": 8.3
   },
   {
     "title": "无题手记",
-    "category": "music"
+    "category": "album"
+  },
+  {
+    "title": "去天文台的路",
+    "category": "anime",
+    "cover": "example-anime.jpg",
+    "rating": 8.7
+  },
+  {
+    "title": "海雾来信",
+    "category": "series",
+    "cover": "example-series.jpg",
+    "rating": 8.2
+  },
+  {
+    "title": "铜城遗迹",
+    "category": "game",
+    "cover": "example-game.jpg",
+    "rating": 8.9
+  },
+  {
+    "title": "雨停之后",
+    "category": "album",
+    "cover": "example-album.jpg",
+    "rating": 9
+  },
+  {
+    "title": "第七间书房",
+    "category": "book",
+    "date": "2026-10-05",
+    "comment": "一间旧书店和几位常客的故事，适合慢慢读。",
+    "cover": "example-bookshop.jpg"
+  },
+  {
+    "title": "末班渡轮",
+    "category": "movie",
+    "rating": 8,
+    "comment": "最喜欢人物下船后那个长镜头，只听见风和脚步声。",
+    "cover": "example-ferry.jpg"
+  },
+  {
+    "title": "远岸灯塔",
+    "category": "movie",
+    "rating": 7.6,
+    "cover": "example-lighthouse.jpg"
   }
 ]

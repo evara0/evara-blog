@@ -70,7 +70,7 @@ class MediaRecordsTests(unittest.TestCase):
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertLess(page.index("纸上的风"), page.index("虚构电影"))
         self.assertLess(page.index("虚构电影"), page.index("无题手记"))
-        for value in ("书籍", "影视", "音乐", "2024-02-29", "0 / 10", "测试签名", "纸上的风 &lt;script&gt;",
+        for value in ("书籍", "电影", "专辑", "2024-02-29", "0 / 10", "测试签名", "纸上的风 &lt;script&gt;",
                       '&lt;img src=&#34;/private&#34;&gt; &amp; 内容', 'href="https://example.com/?a=1&amp;b=2"'):
             self.assertIn(value, page)
         for value in ("<script", "/records/media/covers/", "2025-02-29", "True / 10", "javascript:", "<img"):
@@ -83,6 +83,26 @@ class MediaRecordsTests(unittest.TestCase):
         updated = self.client.get("/records/media").text
         self.assertIn("更新后的作品", updated)
         self.assertNotIn("纸上的风", updated)
+
+    def test_cover_shelves_use_category_order_and_keep_file_order_within_each_shelf(self):
+        self.save([
+            {"title": "早录入的专辑", "category": "music"},
+            {"title": "第一部电影", "category": "film-tv"},
+            {"title": "一本书", "category": "book"},
+            {"title": "一款游戏", "category": "game"},
+            {"title": "第二部电影", "category": "movie"},
+            {"title": "一部剧集", "category": "series"},
+            {"title": "一部动漫", "category": "anime"},
+        ])
+        page = self.client.get("/records/media").text
+        self.assertEqual(page.count('class="media-shelf"'), 6)
+        self.assertEqual(page.count('class="media-cover-placeholder"'), 7)
+        self.assertEqual(page.count('tabindex="0"'), 6)
+        headings = [f'id="media-{category}"' for category in ("book", "movie", "anime", "series", "game", "album")]
+        self.assertEqual(sorted(headings, key=page.index), headings)
+        self.assertLess(page.index("第一部电影"), page.index("第二部电影"))
+        self.assertLess(page.index("第二部电影"), page.index('id="media-anime"'))
+        self.assertGreater(page.index("早录入的专辑"), page.index('id="media-album"'))
 
     def test_invalid_rating_and_url_values_are_omitted(self):
         for rating in (False, "7", -1, 11, float("nan"), float("inf")):

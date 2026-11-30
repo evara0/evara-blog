@@ -13,7 +13,15 @@ from app.markdown_articles import IMAGE_TYPES
 
 
 LOG = logging.getLogger(__name__)
-CATEGORIES = {"book": "书籍", "film-tv": "影视", "music": "音乐"}
+CATEGORIES = {
+    "book": "书籍",
+    "movie": "电影",
+    "anime": "动漫",
+    "series": "剧集",
+    "game": "游戏",
+    "album": "专辑",
+}
+LEGACY_CATEGORIES = {"film-tv": "movie", "music": "album"}
 
 
 @dataclass(frozen=True)
@@ -118,6 +126,8 @@ def load_media_records(root: Path) -> list[MediaRecord] | None:
             return None
         title = _text(item.get("title"))
         category = item.get("category")
+        if isinstance(category, str):
+            category = LEGACY_CATEGORIES.get(category, category)
         if title is None or not isinstance(category, str) or category not in CATEGORIES:
             LOG.warning("Media record %d has an invalid title or category", index)
             return None
@@ -129,8 +139,15 @@ def load_media_records(root: Path) -> list[MediaRecord] | None:
             if value is not None and fields[field] is None:
                 LOG.warning("Ignoring invalid or unavailable %s for media record %d", field, index)
 
-        records.append(MediaRecord(title=title, category=CATEGORIES[category], **fields))
+        records.append(MediaRecord(title=title, category=category, **fields))
     return records
+
+
+def group_media_records(records: list[MediaRecord]) -> list[tuple[str, str, list[MediaRecord]]]:
+    groups: dict[str, list[MediaRecord]] = {category: [] for category in CATEGORIES}
+    for record in records:
+        groups[record.category].append(record)
+    return [(category, CATEGORIES[category], entries) for category, entries in groups.items() if entries]
 
 
 def published_cover(root: Path, name: str) -> Path | None:
