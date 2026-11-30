@@ -14,8 +14,8 @@
       <a href="/">首页</a>
       <a href="/now">正在做</a>
       <a href="/projects">个人项目</a>
-      <a href="/blog" aria-current="page">技术博客</a>
-      <a href="/records/media">书影音</a>
+      <a href="/blog"{% if current_section|default("blog") == "blog" %} aria-current="page"{% endif %}>技术博客</a>
+      <a href="/records/media"{% if current_section == "media" %} aria-current="page"{% endif %}>书影音</a>
       <a href="/articles">文章</a>
       <a href="/me">个人</a>
     </nav>

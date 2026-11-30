@@ -104,6 +104,54 @@ class MediaRecordsTests(unittest.TestCase):
         self.assertLess(page.index("第二部电影"), page.index('id="media-anime"'))
         self.assertGreater(page.index("早录入的专辑"), page.index('id="media-album"'))
 
+    def test_linked_review_renders_markdown_and_reloads(self):
+        reviews = self.media / "reviews"
+        reviews.mkdir()
+        review = reviews / "rain.md"
+        review.write_text(
+            "## 夜里听\n\n鼓刷和 **钢琴**。\n\n- 余音\n\n<script>alert(1)</script>",
+            encoding="utf-8-sig",
+        )
+        self.save([
+            {"title": "雨停之后 <示例>", "category": "album", "comment": "听见留白", "review": "rain"},
+            {"title": "只有短评", "category": "album", "comment": "短评"},
+        ])
+        url = "/records/media/reviews/rain"
+        listing = self.client.get("/records/media").text
+        self.assertEqual(listing.count('class="media-review-link"'), 1)
+        self.assertLess(listing.index("听见留白"), listing.index(f'href="{url}"'))
+        self.assertIn('aria-label="阅读《雨停之后 &lt;示例&gt;》的长评"', listing)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        for expected in (
+            "<h1>雨停之后 &lt;示例&gt;</h1>", '<h2 id="夜里听">夜里听</h2>', "<strong>钢琴</strong>",
+            "<li>余音</li>", "&lt;script&gt;", 'href="/records/media" aria-current="page"',
+            'class="back-link" href="/records/media"',
+        ):
+            self.assertIn(expected, response.text)
+        self.assertNotIn("<script>", response.text)
+        review.write_text("更新后的评价", encoding="utf-8")
+        self.assertIn("更新后的评价", self.client.get(url).text)
+
+    def test_unavailable_or_unreferenced_reviews_are_not_linked(self):
+        reviews = self.media / "reviews"
+        reviews.mkdir()
+        (self.media / "outside.md").write_text("不公开", encoding="utf-8")
+        (reviews / "orphan.md").write_text("未关联", encoding="utf-8")
+        (reviews / "blank.md").write_text(" \n", encoding="utf-8")
+        (reviews / "invalid.md").write_bytes(b"\xff")
+        self.save([
+            {"title": slug, "category": "book", "review": slug}
+            for slug in ("missing", "blank", "invalid", "../outside")
+        ])
+        with self.assertLogs("app.media_records", level="WARNING"):
+            listing = self.client.get("/records/media")
+            self.assertEqual(listing.status_code, 200)
+            self.assertNotIn('class="media-review-link"', listing.text)
+            for slug in ("missing", "blank", "invalid", "orphan", "%2E%2E%2Foutside"):
+                self.assertEqual(self.client.get(f"/records/media/reviews/{slug}").status_code, 404)
+
     def test_invalid_rating_and_url_values_are_omitted(self):
         for rating in (False, "7", -1, 11, float("nan"), float("inf")):
             with self.subTest(rating=rating), self.assertLogs("app.media_records", level="WARNING"):

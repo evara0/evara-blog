@@ -23,7 +23,14 @@
         </p>
         {% endif %}
         {% if record.date %}<time class="media-date" datetime="{{ record.date }}">{{ record.date }}</time>{% endif %}
-        {% if record.comment %}<p class="media-comment">{{ record.comment }}</p>{% endif %}
+        {% if record.comment or record.review in available_reviews %}
+        <div class="media-comment-row">
+          {% if record.comment %}<p class="media-comment">{{ record.comment }}</p>{% endif %}
+          {% if record.review in available_reviews %}
+          <a class="media-review-link" href="/records/media/reviews/{{ record.review }}" aria-label="阅读《{{ record.title }}》的长评"><span aria-hidden="true">↗</span></a>
+          {% endif %}
+        </div>
+        {% endif %}
         {% if record.source_url %}<a href="{{ record.source_url }}" aria-label="来源（{{ record.title }}）">来源</a>{% endif %}
       </li>
       {% endfor %}

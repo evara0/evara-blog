@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% set current_section = "media" %}
+{% block title %}{{ record.title }} · 长评 · EVARA'S BLOG{% endblock %}
+{% block content %}
+<article class="article-detail media-review">
+  <a class="back-link" href="/records/media">← 书影音</a>
+  <header class="article-header"><h1>{{ record.title }}</h1></header>
+  <div class="article-body">{{ content }}</div>
+</article>
+{% endblock %}

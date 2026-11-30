@@ -14,8 +14,15 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from app.articles import load_articles, render_article, render_directory
-from app.markdown_articles import IMAGE_TYPES, image_path, list_articles, read_article, render_article as render_markdown
-from app.media_records import group_media_records, load_media_records, published_cover
+from app.markdown_articles import (
+    IMAGE_TYPES,
+    image_path,
+    list_articles,
+    read_article,
+    render_article as render_markdown_article,
+    render_markdown,
+)
+from app.media_records import group_media_records, load_media_records, published_cover, read_media_review
 from app.notes import current_note, monthly_notes
 from app.technical_blog import load_technical_articles, render_technical_blog
 
@@ -158,7 +165,7 @@ def markdown_article(slug: str) -> HTMLResponse:
     article = read_article(MARKDOWN_ARTICLES_DIR, slug)
     if article is None:
         raise HTTPException(status_code=404, detail="找不到这篇技术文章")
-    html, toc = render_markdown(article)
+    html, toc = render_markdown_article(article)
     page = templates.get_template("article.html").render(
         article=article, content=Markup(html), toc=toc, signature=read_signature(),
     )
@@ -200,7 +207,9 @@ def article(slug: str) -> HTMLResponse:
 def record_media() -> HTMLResponse:
     records = load_media_records(MEDIA_DIR)
     groups = None if records is None else group_media_records(records)
-    content = templates.get_template("_media_records.html").render(groups=groups)
+    slugs = {record.review for record in records or [] if record.review is not None}
+    available_reviews = {slug for slug in slugs if read_media_review(MEDIA_DIR, slug) is not None}
+    content = templates.get_template("_media_records.html").render(groups=groups, available_reviews=available_reviews)
     return render_page("record-media.html", MEDIA_CONTENT=content)
 
 
@@ -213,6 +222,20 @@ def media_cover(name: str) -> FileResponse:
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store",
     })
+
+
+@app.get("/records/media/reviews/{slug}", include_in_schema=False)
+def media_review(slug: str) -> HTMLResponse:
+    records = load_media_records(MEDIA_DIR)
+    record = next((entry for entry in records or [] if entry.review == slug), None)
+    body = read_media_review(MEDIA_DIR, slug) if record is not None else None
+    if body is None:
+        raise HTTPException(status_code=404, detail="找不到此作品的长评")
+    html, _ = render_markdown(body)
+    page = templates.get_template("media_review.html").render(
+        record=record, content=Markup(html), signature=read_signature(),
+    )
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/current")

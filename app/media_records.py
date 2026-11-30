@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote, urlsplit
 
-from app.markdown_articles import IMAGE_TYPES
+from app.markdown_articles import IMAGE_TYPES, SLUG
 
 
 LOG = logging.getLogger(__name__)
@@ -33,6 +33,7 @@ class MediaRecord:
     rating: int | float | None
     comment: str | None
     source_url: str | None
+    review: str | None = None
 
     @property
     def cover_url(self) -> str | None:
@@ -76,13 +77,9 @@ def _source_url(value: object) -> str | None:
     return None
 
 
-def _cover_path(root: Path, name: object) -> Path | None:
-    if not isinstance(name, str) or name.startswith(".") or re.search(r'[<>:"/\\|?*\x00-\x1f\ud800-\udfff]', name):
-        return None
-    folder = root / "covers"
+def _local_file(root: Path, directory: str, name: str) -> Path | None:
+    folder = root / directory
     path = folder / name
-    if path.suffix.lower() not in IMAGE_TYPES:
-        return None
     is_reserved = getattr(os_path, "isreserved", None)
     reserved = is_reserved(name) if is_reserved is not None else Path(name).is_reserved()
     if reserved:
@@ -91,11 +88,36 @@ def _cover_path(root: Path, name: object) -> Path | None:
         if root.is_symlink() or folder.is_symlink() or path.is_symlink() or not path.is_file():
             return None
         resolved_root = root.parent.resolve() / root.name
-        if path.resolve() != resolved_root / "covers" / name:
+        if path.resolve() != resolved_root / directory / name:
             return None
     except (OSError, RuntimeError, ValueError):
         return None
     return path
+
+
+def _cover_path(root: Path, name: object) -> Path | None:
+    if not isinstance(name, str) or name.startswith(".") or re.search(r'[<>:"/\\|?*\x00-\x1f\ud800-\udfff]', name):
+        return None
+    if Path(name).suffix.lower() not in IMAGE_TYPES:
+        return None
+    return _local_file(root, "covers", name)
+
+
+def _review_slug(value: object) -> str | None:
+    return value if isinstance(value, str) and SLUG.fullmatch(value) else None
+
+
+def read_media_review(root: Path, slug: str) -> str | None:
+    if _review_slug(slug) is None:
+        return None
+    path = _local_file(root, "reviews", f"{slug}.md")
+    if path is None:
+        return None
+    try:
+        body = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError):
+        return None
+    return body if body.strip() else None
 
 
 def load_media_records(root: Path) -> list[MediaRecord] | None:
@@ -119,6 +141,7 @@ def load_media_records(root: Path) -> list[MediaRecord] | None:
         "rating": _rating,
         "comment": _text,
         "source_url": _source_url,
+        "review": _review_slug,
     }
     for index, item in enumerate(data, start=1):
         if not isinstance(item, dict):

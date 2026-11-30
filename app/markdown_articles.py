@@ -105,8 +105,12 @@ def image_path(root: Path, slug: str, name: str) -> Path | None:
 
 
 def render_article(article: Article) -> tuple[str, list[dict]]:
+    return render_markdown(article.body, image_base=f"/blog/{article.slug}/assets/")
+
+
+def render_markdown(body: str, *, image_base: str | None = None) -> tuple[str, list[dict]]:
     md = MarkdownIt("js-default", {"html": False})
-    tokens = md.parse(article.body)
+    tokens = md.parse(body)
     toc = []
     used = set()
     for index, token in enumerate(tokens):
@@ -120,7 +124,7 @@ def render_article(article: Article) -> tuple[str, list[dict]]:
             used.add(anchor)
             token.attrSet("id", anchor)
             toc.append({"id": anchor, "label": label, "level": int(token.tag[1])})
-        if token.type == "inline":
+        if image_base is not None and token.type == "inline":
             for child in token.children or []:
                 if child.type != "image":
                     continue
@@ -134,5 +138,5 @@ def render_article(article: Article) -> tuple[str, list[dict]]:
                     if not parts or any(not part or part in (".", "..") or "\\" in part or ":" in part or part.startswith(".") for part in parts):
                         child.attrSet("src", "")
                     else:
-                        child.attrSet("src", f"/blog/{article.slug}/assets/" + "/".join(quote(part, safe="") for part in parts))
+                        child.attrSet("src", image_base + "/".join(quote(part, safe="") for part in parts))
     return md.renderer.render(tokens, md.options, {}), toc

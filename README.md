@@ -36,6 +36,7 @@ resources/
 ├── notes/YYYY-MM-DD.txt        # 正在做便签
 ├── articles/<slug>/index.md    # 技术文章，配图放在所属文章目录
 ├── media/records.json         # 书影音记录，封面放在 media/covers/
+├── media/reviews/<slug>.md     # 书影音长评
 └── examples/                  # 签名、文章和书影音格式示例
 ```
 
@@ -77,9 +78,12 @@ resources/
 | `date` | 可选，阅读、观看或聆听的日期，格式为 `YYYY-MM-DD`。 |
 | `rating` | 可选，0 到 10 的数字。 |
 | `comment` | 可选，公开短评，按纯文本显示。 |
+| `review` | 可选，长评的文件标识，如 `after-the-rain`。使用小写字母、数字和连字符。 |
 | `source_url` | 可选，读者可点击的公开 HTTP(S) 来源。 |
 
-`resources/media/` 默认被 Git 忽略，实际记录和封面需要随站点内容单独备份或部署。示例文件随源码保存，只有复制到公开目录后才会显示。
+要发布长评，给作品加上 `"review": "after-the-rain"`，将正文保存为 UTF-8 的 `resources/media/reviews/after-the-rain.md`。作品名来自 JSON，Markdown 文件直接写正文即可。刷新后卡片会出现箭头，读者可打开 `/records/media/reviews/after-the-rain`。想引用图片时可填写图片的公开 URL。
+
+`resources/media/` 默认被 Git 忽略，实际记录、封面和长评需要随站点内容单独备份或部署。示例文件随源码保存，只有复制到公开目录后才会显示。
 
 ### 从 Watcharr 选录观影记录
 

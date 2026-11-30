@@ -190,6 +190,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset:
 .media-date, .media-comment, .media-card a { display: block; margin-top: 5px; color: #555; font-size: 13px; line-height: 1.5; }
 .media-comment { margin-bottom: 0; white-space: pre-wrap; }
 .media-card a { display: inline-block; }
+.media-comment-row { display: flex; align-items: flex-start; gap: 6px; }
+.media-comment-row .media-comment { flex: 1; min-width: 0; }
+.media-card .media-review-link { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0 0 0 auto; font-size: 16px; text-decoration: none; }
+.media-review-link:hover { text-decoration: underline; }
+.media-review { padding-bottom: 45px; }
 .page-intro, .about-copy p { color: #555; line-height: 1.9; max-width: 720px; }
 .about-copy h2 { margin-bottom: 20px; }
 .record-list { border-top: 1.5px solid #111; }
