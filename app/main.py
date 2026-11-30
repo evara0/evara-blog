@@ -15,6 +15,7 @@ from markupsafe import Markup
 
 from app.articles import load_articles, render_article, render_directory
 from app.markdown_articles import IMAGE_TYPES, image_path, list_articles, read_article, render_article as render_markdown
+from app.media_records import load_media_records, published_cover
 from app.notes import current_note, monthly_notes
 from app.technical_blog import load_technical_articles, render_technical_blog
 
@@ -28,6 +29,7 @@ SIGNATURE_FILE = RESOURCES_DIR / "signature.txt"
 ARTICLES_FILE = BASE_DIR / "app" / "articles.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
 TECHNICAL_ARTICLES_FILE = BASE_DIR / "app" / "technical_articles.json"
+MEDIA_DIR = RESOURCES_DIR / "media"
 TEMPLATES_DIR = STATIC_DIR.parent / "templates"
 templates = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=select_autoescape(["html"]))
 ARTICLES_PREVIEW = False
@@ -59,6 +61,11 @@ def record_notes() -> RedirectResponse:
 @app.get("/static/blog.html", include_in_schema=False)
 def old_technical_blog() -> RedirectResponse:
     return RedirectResponse("/blog", status_code=308)
+
+
+@app.get("/static/record-media.html", include_in_schema=False)
+def old_media_page() -> RedirectResponse:
+    return RedirectResponse("/records/media", status_code=307)
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -191,7 +198,19 @@ def article(slug: str) -> HTMLResponse:
 
 @app.get("/records/media", include_in_schema=False)
 def record_media() -> HTMLResponse:
-    return render_page("record-media.html")
+    content = templates.get_template("_media_records.html").render(records=load_media_records(MEDIA_DIR))
+    return render_page("record-media.html", MEDIA_CONTENT=content)
+
+
+@app.get("/records/media/covers/{name}", include_in_schema=False)
+def media_cover(name: str) -> FileResponse:
+    path = published_cover(MEDIA_DIR, name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="找不到图片")
+    return FileResponse(path, media_type=IMAGE_TYPES[path.suffix.lower()], headers={
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    })
 
 
 @app.get("/api/current")

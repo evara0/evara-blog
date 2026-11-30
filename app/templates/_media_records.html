@@ -1,0 +1,25 @@
+{% if records is none %}
+<div class="content-panel"><p class="empty-message">暂时无法读取书影音记录，请稍后再试。</p></div>
+{% elif not records %}
+<div class="content-panel"><p class="empty-message">还没有书影音记录，之后会在这里分享。</p></div>
+{% else %}
+<ul class="media-list" role="list">
+  {% for record in records %}
+  <li class="media-record">
+    {% if record.cover_url %}
+    <img class="media-cover" src="{{ record.cover_url }}" alt="" width="80" height="112" loading="lazy">
+    {% endif %}
+    <div class="media-details">
+      <p class="media-meta">
+        <span>{{ record.category }}</span>
+        {% if record.date %}<time datetime="{{ record.date }}">{{ record.date }}</time>{% endif %}
+        {% if record.rating is not none %}<span>{{ record.rating }} / 10</span>{% endif %}
+      </p>
+      <h2>{{ record.title }}</h2>
+      {% if record.comment %}<p class="media-comment">{{ record.comment }}</p>{% endif %}
+      {% if record.source_url %}<a href="{{ record.source_url }}" aria-label="来源（{{ record.title }}）">来源</a>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

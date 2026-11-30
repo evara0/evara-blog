@@ -6,7 +6,7 @@
 - `/now`：最近便签、月历与逐条翻页。
 - `/projects`：个人项目。
 - `/blog`：技术博客，包含 Markdown 文章目录和原有技术文章；`/blog/<slug>` 阅读 Markdown 正文。
-- `/records/media`：书影音。
+- `/records/media`：书籍、影视和音乐记录。
 - `/articles`：文章转盘与正文。旧入口 `/records/notes` 跳转到这里。
 - `/me`：个人简介和个人足迹。
 
@@ -27,7 +27,7 @@ Node.js 只用于保留的旧宇宙行为测试，不是网站运行依赖，无
 
 ## 管理站点内容
 
-影响站点显示的 TXT 和 Markdown 内容统一放在项目根目录的 `resources/`。
+站点的 TXT、Markdown 和书影音 JSON 内容统一放在项目根目录的 `resources/`。
 
 ```text
 resources/
@@ -35,7 +35,8 @@ resources/
 ├── moods/YYYY-MM-DD.txt        # 当天的可选表情
 ├── notes/YYYY-MM-DD.txt        # 正在做便签
 ├── articles/<slug>/index.md    # 技术文章，配图放在所属文章目录
-└── examples/                  # 签名和文章格式示例
+├── media/records.json         # 书影音记录，封面放在 media/covers/
+└── examples/                  # 签名、文章和书影音格式示例
 ```
 
 可在 `resources/moods/YYYY-MM-DD.txt` 中选填一个常见表情，例如 🌿 或 ☀️，文件使用 UTF-8。首页读取服务器当天的文件，把表情放在签名前。留空或省略该文件时只显示签名，修改后刷新即可。
@@ -63,6 +64,30 @@ resources/
 | 便签读取 | `app/notes.py` |
 
 静态文件保存后刷新即可，缓存时强制刷新；后端代码更新需要重启或开发模式自动重载。修改导航或站名时同步各页面的导航和标题。
+
+## 发布书影音记录
+
+在项目根目录创建 `resources/media/records.json`，填写 UTF-8 JSON 数组。可以复制 [虚构条目示例](resources/examples/media.example.json) 到该位置再编辑。数组顺序就是展示顺序，保存后刷新 `/records/media` 即可，无需重启。缺少文件或数组为空时显示空状态，文件打不开、JSON 不完整或必填字段无效时显示读取失败提示。
+
+| 字段 | 填写方式 |
+| --- | --- |
+| `title` | 必填，非空标题。搜不到的作品也可直接手填。 |
+| `category` | 必填，`book`（书籍）、`film-tv`（影视）或 `music`（音乐）。 |
+| `cover` | 可选，将允许公开的图片放在 `resources/media/covers/`，填写该目录内的文件名，如 `coast.png`。支持 PNG、JPEG、GIF、WebP 和 AVIF。文件缺失或无法提供时按无图布局显示。 |
+| `date` | 可选，阅读、观看或聆听的日期，格式为 `YYYY-MM-DD`。 |
+| `rating` | 可选，0 到 10 的数字。 |
+| `comment` | 可选，公开短评，按纯文本显示。 |
+| `source_url` | 可选，读者可点击的公开 HTTP(S) 来源。 |
+
+`resources/media/` 默认被 Git 忽略，实际记录和封面需要随站点内容单独备份或部署。示例文件随源码保存，只有复制到公开目录后才会显示。
+
+### 从 Watcharr 选录观影记录
+
+1. 在 Watcharr 的个人资料处导出观看列表 JSON，将原始导出存放在仓库和站点目录之外。
+2. 在本地打开导出，按标题和观看状态逐条核对，只挑选明确愿意公开的作品。日期确认是观影日期后再填写，评分确认原量纲后再换成十分制。无法确认时省略。当前流程以模拟导出验收，实际实例的导出结构、字段名和含义需按你的版本核对。
+3. 在临时副本中按上表重建所选对象，电影的类别填 `film-tv`。例如，假设导出中有公开的虚构电影「海岸夜行」和未选的「山谷回声」，则只合入 `{"title":"海岸夜行","category":"film-tv","date":"2026-10-02"}`。短评、来源链接和封面逐项核对后才填入。
+4. 对照现有目录，决定修订还是追加。可用 `uv run --frozen python -m json.tool <待检查文件>` 检查 JSON 语法，再把核对后的数组保存为 `resources/media/records.json`。
+5. 刷新页面，检查公开字段、封面和展示顺序。核对暂存候选和站点发布目录，确保未选记录、私人字段和原始导出都留在站点之外。
 
 ## 发布 Markdown 技术文章
 

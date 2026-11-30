@@ -1,0 +1,19 @@
+[
+  {
+    "title": "纸上的风",
+    "category": "book",
+    "date": "2026-10-01",
+    "rating": 8.5,
+    "comment": "虚构阅读记录，用于演示格式。",
+    "source_url": "https://example.com/"
+  },
+  {
+    "title": "海岸夜行",
+    "category": "film-tv",
+    "date": "2026-10-02"
+  },
+  {
+    "title": "无题手记",
+    "category": "music"
+  }
+]
