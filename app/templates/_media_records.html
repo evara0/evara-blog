@@ -31,7 +31,7 @@
           {% endif %}
         </div>
         {% endif %}
-        {% if record.source_url %}<a href="{{ record.source_url }}" aria-label="来源（{{ record.title }}）">来源</a>{% endif %}
+        {% if record.source_url %}<a href="{{ record.source_url }}" data-analytics-source="{{ source_ids[record] }}" aria-label="来源（{{ record.title }}）">来源</a>{% endif %}
       </li>
       {% endfor %}
     </ul>

@@ -181,3 +181,21 @@ node --test tests/test_personal_interactions.cjs
 
 - `GET /api/current`：运行环境当天日期和最近便签，无内容时 note 为 null。
 - `GET /api/notes?month=YYYY-MM`：指定月份便签，从新到旧；参数格式不合法返回 422。
+
+
+## 后端访问统计
+
+FastAPI 记录公开页面浏览、旧技术文章打开、书影音来源链接点击和页面可见停留时间。数据默认写入站点目录下的 `.site-data/analytics.sqlite3`。线上可用 `EVARA_ANALYTICS_DB` 指定一个受限的持久化路径，应用进程和维护者应使用同一配置。`EVARA_ANALYTICS_DB=off` 可关闭采集。使用 Uvicorn 反向代理时，只将实际入口加入 `--forwarded-allow-ips`，并确认入口向应用传递可信的客户端地址和协议。确认 HTML 请求到达 FastAPI，或明确记录入口缓存导致的覆盖范围。
+
+维护命令在服务器上执行，日期按 Asia/Shanghai 计算，`--to` 不含当天。日报可用 `--save` 保存已结束日期的快照。
+
+```powershell
+uv run --frozen python -m app.analytics summary --from 2026-12-01 --to 2026-12-02
+uv run --frozen python -m app.analytics daily --from 2026-12-01 --to 2026-12-02 --save
+uv run --frozen python -m app.analytics details --from 2026-12-01 --to 2026-12-02 --show-ip
+uv run --frozen python -m app.analytics cleanup --scope ips --before 2026-12-01
+```
+
+默认统计排除识别到的爬虫。到访按同一浏览器连续 30 分钟无活动切分，跨日到访归入开始当天。禁用 Cookie 的访问仍计入 PV，归入无法关联的明细。停留统计反映页面可见时间，上报缺失以未知处理。
+
+访问事件、IP 和已保存的日报默认全量保留。清理命令默认预览，只有附加 `--execute` 才会删除。`--scope ips` 只删除指定日期之前的 IP。`--scope events` 删除指定日期之前开始的浏览和关联明细，并保留已保存的日报快照。需要保留日报时，先使用 `daily --save` 生成对应日期的快照。

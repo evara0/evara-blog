@@ -36,3 +36,6 @@ release-records/
 /tests/test_build_release.py
 /tests/test_publish_options.ps1
 /tests/test_personal_snapshot.py
+
+# Local visit analytics and SQLite sidecar files.
+/.site-data/

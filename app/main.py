@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
+from app.analytics_web import AnalyticsRoute, analytics_event, analytics_lifespan, media_source_id
 from app.articles import load_articles, render_article, render_directory
 from app.markdown_articles import (
     IMAGE_TYPES,
@@ -53,7 +54,11 @@ MOOD_EMOJI_PATTERN = re.compile(
     r"|[0-9#*]\uFE0F?\u20E3"
 )
 
-app = FastAPI(title="EVARA'S BLOG", docs_url=None, redoc_url=None)
+app = FastAPI(title="EVARA'S BLOG", docs_url=None, redoc_url=None, lifespan=analytics_lifespan)
+app.router.route_class = AnalyticsRoute
+app.post("/api/analytics/events", include_in_schema=False)(analytics_event)
+
+
 @app.get("/static/me.html", include_in_schema=False)
 def old_personal_page() -> RedirectResponse:
     return RedirectResponse("/me", status_code=307, headers={"Cache-Control": "no-store"})
@@ -139,14 +144,17 @@ def projects() -> HTMLResponse:
 
 @app.get("/blog", include_in_schema=False)
 def blog() -> HTMLResponse:
-    return render_page(
+    legacy_articles = load_technical_articles(TECHNICAL_ARTICLES_FILE)
+    response = render_page(
         "blog.html",
         directory=TEMPLATES_DIR,
         MARKDOWN_ARTICLES=templates.get_template("_article_list.html").render(
             articles=list_articles(MARKDOWN_ARTICLES_DIR),
         ),
-        TECHNICAL_BLOG_CONTENT=render_technical_blog(load_technical_articles(TECHNICAL_ARTICLES_FILE)),
+        TECHNICAL_BLOG_CONTENT=render_technical_blog(legacy_articles),
     )
+    response.analytics_content = {article.slug: article.title for article in legacy_articles}
+    return response
 
 
 @app.get("/blog/{slug}/assets/{name:path}", include_in_schema=False)
@@ -209,8 +217,13 @@ def record_media() -> HTMLResponse:
     groups = None if records is None else group_media_records(records)
     slugs = {record.review for record in records or [] if record.review is not None}
     available_reviews = {slug for slug in slugs if read_media_review(MEDIA_DIR, slug) is not None}
-    content = templates.get_template("_media_records.html").render(groups=groups, available_reviews=available_reviews)
-    return render_page("record-media.html", MEDIA_CONTENT=content)
+    source_ids = {record: media_source_id(record) for record in records or [] if record.source_url}
+    content = templates.get_template("_media_records.html").render(
+        groups=groups, available_reviews=available_reviews, source_ids=source_ids,
+    )
+    response = render_page("record-media.html", MEDIA_CONTENT=content)
+    response.analytics_content = {source_id: record.title for record, source_id in source_ids.items()}
+    return response
 
 
 @app.get("/records/media/covers/{name}", include_in_schema=False)
