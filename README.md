@@ -31,7 +31,7 @@ Node.js 只用于保留的旧宇宙行为测试，不是网站运行依赖，无
 
 ```text
 resources/
-├── signature.txt               # 签名
+├── signatures/YYYY-MM-DD.txt   # 当天的签名
 ├── moods/YYYY-MM-DD.txt        # 当天的可选表情
 ├── notes/YYYY-MM-DD.txt        # 正在做便签
 ├── articles/<slug>/index.md    # 技术文章，配图放在所属文章目录
@@ -46,9 +46,9 @@ resources/
 
 保存后刷新即可。页面展示不晚于运行环境当天的最近便签；未来日期可出现在月历，但不会提前成为最新内容。月度便签从新到旧，每页一条；按钮、日期点击和最新便签定位可以切换当前页。文件文本作为文字展示，保留换行。
 
-首页顶部直接展示 `resources/signature.txt` 的内容，其他页面在页尾展示。文件支持 UTF-8 BOM、多行和 HTML 纯文本转义。首次可将 `resources/examples/signature.example.txt` 复制为 `resources/signature.txt` 并编辑，保存后刷新生效。缺失、空白、不可读或编码错误时省略签名区域。
+将签名写入 `resources/signatures/YYYY-MM-DD.txt`。服务器当天的文件显示在首页顶部和其他页面页尾，保存后刷新生效。文件支持 UTF-8 BOM、多行和 HTML 纯文本转义。当天签名缺失、空白、不可读或编码错误时省略签名区域。可复制 `resources/examples/signature.example.txt` 为日期文件后编辑。
 
-实际心情、便签、签名和 Markdown 文章由使用者维护，默认不进入 Git。`resources/examples/` 和 `resources/notes/.gitkeep` 随源码纳入版本管理。已有环境升级时，在暂存文件前将旧根目录下的 `signature.txt`、`moods/`、`notes/` 和 `articles/` 移到 `resources/`，保留相对结构。目标同名内容先核对再迁移。重启服务后，原页面地址可继续使用。
+实际心情、便签、签名和 Markdown 文章由使用者维护，默认不进入 Git。`resources/examples/` 和 `resources/notes/.gitkeep` 随源码纳入版本管理。已有环境升级时，将旧签名文件（`resources/signature.txt` 或项目根目录的 `signature.txt`）移到 `resources/signatures/`，并用对应日期命名。仍在旧根目录的 `moods/`、`notes/` 和 `articles/` 移到 `resources/`，保留相对结构。目标同名内容先核对再迁移。重启服务后，原页面地址可继续使用。
 
 ## 修改页面
 

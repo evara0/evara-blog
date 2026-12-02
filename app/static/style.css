@@ -39,6 +39,31 @@ a { color: inherit; }
 .shell { width: min(100% - 48px, 1100px); margin: 0 auto; }
 .blog-header { min-height: 112px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 2px solid #111; }
 .site-brand { display: inline-flex; align-items: center; gap: 16px; font-size: 18px; font-weight: 700; letter-spacing: .02em; text-decoration: none; }
+.home-header {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) 44px;
+  grid-template-areas: "brand navigation github";
+  column-gap: 12px;
+}
+.home-header .site-brand { grid-area: brand; justify-self: start; }
+.home-header .site-nav { grid-area: navigation; justify-content: flex-end; }
+.home-github { grid-area: github; position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+.home-github:focus-visible { outline: none; }
+.home-github:focus-visible::after { content: ""; position: absolute; inset: auto 13px 4px; border-bottom: 2px solid currentColor; }
+.home-github img { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-github img { animation: github-icon-nod 600ms ease-out; }
+  .home-github { transition: transform 160ms ease; }
+  .home-github:hover, .home-github:focus-visible { transform: translateY(-2px); }
+}
+
+@keyframes github-icon-nod {
+  0%, 100% { transform: none; }
+  35% { transform: translateY(-3px) rotate(-12deg); }
+  65% { transform: rotate(8deg); }
+}
+
 .site-nav { display: flex; gap: 30px; }
 .site-nav a { padding: 8px 0; font-size: 14px; text-decoration: none; border-bottom: 1px solid transparent; }
 .site-nav a[aria-current="page"], .site-nav a:hover { border-bottom-color: #111; }
@@ -208,4 +233,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset:
 @media (max-width: 720px) {
   .site-nav { width: 100%; column-gap: clamp(10px, 3vw, 20px); row-gap: 2px; }
   .site-nav a { font-size: 13px; white-space: nowrap; }
+  .home-header {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas: "brand github" "navigation navigation";
+  }
+  .home-header .site-nav { justify-content: flex-start; }
 }

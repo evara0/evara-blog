@@ -41,7 +41,9 @@ class BlogPageTests(unittest.TestCase):
             moods, notes = root / "moods", root / "notes"
             moods.mkdir()
             notes.mkdir()
-            signature = root / "signature.txt"
+            signatures = root / "signatures"
+            signatures.mkdir()
+            signature = signatures / f"{today}.txt"
             signature.write_text("测试签名", encoding="utf-8")
             (moods / f"{yesterday}.txt").write_text("😎", encoding="utf-8")
             (moods / f"{tomorrow}.txt").write_text("🥳", encoding="utf-8")
@@ -53,7 +55,7 @@ class BlogPageTests(unittest.TestCase):
             with (
                 patch("app.main.MOODS_DIR", moods),
                 patch("app.main.NOTES_DIR", notes),
-                patch("app.main.SIGNATURE_FILE", signature),
+                patch("app.main.SIGNATURES_DIR", signatures),
                 TestClient(app) as client,
             ):
                 page = client.get("/").text
@@ -117,13 +119,23 @@ class BlogPageTests(unittest.TestCase):
                         self.assertEqual(client.get("/blog").status_code, 503)
 
     def test_signature_updates_on_refresh_and_is_plain_text(self):
+        today = date(2026, 11, 30)
+        tomorrow = today + timedelta(days=1)
         with TemporaryDirectory() as directory:
-            signature = Path(directory) / "signature.txt"
-            with patch("app.main.SIGNATURE_FILE", signature), TestClient(app) as client:
+            signatures = Path(directory)
+            signature = signatures / f"{today}.txt"
+            (signatures / f"{tomorrow}.txt").write_text("下一天的签名", encoding="utf-8")
+            with (
+                patch("app.main.SIGNATURES_DIR", signatures),
+                patch("app.main.date") as clock,
+                TestClient(app) as client,
+            ):
+                clock.today.return_value = today
                 signature.write_text("第一行\n第二行", encoding="utf-8-sig")
                 for path in ("/", "/now", "/me"):
                     response = client.get(path)
                     self.assertIn("第一行\n第二行", response.text)
+                    self.assertNotIn("下一天的签名", response.text)
                     self.assertEqual(response.headers["cache-control"], "no-store")
                     self.assertIn('class="site-signature"', response.text)
                 signature.write_text('<script>alert("hello")</script> & 新签名', encoding="utf-8")
@@ -133,21 +145,30 @@ class BlogPageTests(unittest.TestCase):
                     self.assertIn("&lt;script&gt;", response.text)
                     self.assertIn("&amp; 新签名", response.text)
                     self.assertNotIn("<script>alert", response.text)
+                clock.today.return_value = tomorrow
+                for path in ("/", "/now", "/me"):
+                    page = client.get(path).text
+                    self.assertIn("下一天的签名", page)
+                    self.assertNotIn("新签名", page)
 
     def test_unavailable_signature_does_not_break_pages(self):
+        today = date.today()
         with TemporaryDirectory() as directory:
-            signature = Path(directory) / "signature.txt"
-            with patch("app.main.SIGNATURE_FILE", signature), TestClient(app) as client:
+            signatures = Path(directory)
+            signature = signatures / f"{today}.txt"
+            (signatures / f"{today - timedelta(days=1)}.txt").write_text("旧签名", encoding="utf-8")
+            with patch("app.main.SIGNATURES_DIR", signatures), TestClient(app) as client:
                 for content in (None, b" \n\t", b"\xff"):
                     if content is not None:
                         signature.write_bytes(content)
                     for path in ("/", "/now", "/me"):
                         response = client.get(path)
                         self.assertEqual(response.status_code, 200)
-                        self.assertNotIn('<footer', response.text)
+                        self.assertNotIn('class="site-signature"', response.text)
+                        self.assertNotIn("旧签名", response.text)
                 signature.unlink()
                 signature.mkdir()
-                self.assertNotIn('<footer', client.get("/").text)
+                self.assertNotIn('class="site-signature"', client.get("/").text)
 
     def test_page_routes_navigation_and_script_isolation(self):
         paths = ["/", "/now", "/projects", "/blog", "/records/media", "/articles", "/me"]

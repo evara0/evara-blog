@@ -33,7 +33,7 @@ STATIC_DIR = BASE_DIR / "app" / "static"
 RESOURCES_DIR = BASE_DIR / "resources"
 NOTES_DIR = RESOURCES_DIR / "notes"
 MOODS_DIR = RESOURCES_DIR / "moods"
-SIGNATURE_FILE = RESOURCES_DIR / "signature.txt"
+SIGNATURES_DIR = RESOURCES_DIR / "signatures"
 ARTICLES_FILE = BASE_DIR / "app" / "articles.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
 TECHNICAL_ARTICLES_FILE = BASE_DIR / "app" / "technical_articles.json"
@@ -90,8 +90,9 @@ def read_text_or_empty(path: Path) -> str:
         return ""
 
 
-def read_signature() -> str:
-    return read_text_or_empty(SIGNATURE_FILE)
+def read_signature(today: date | None = None) -> str:
+    day = today or date.today()
+    return read_text_or_empty(SIGNATURES_DIR / f"{day.isoformat()}.txt")
 
 
 def render_page(filename: str, *, directory: Path = STATIC_DIR, **fragments: str) -> HTMLResponse:
@@ -108,7 +109,7 @@ def render_page(filename: str, *, directory: Path = STATIC_DIR, **fragments: str
 @app.get("/", include_in_schema=False)
 def home() -> HTMLResponse:
     today = date.today()
-    signature = read_signature()
+    signature = read_signature(today)
     mood_path = MOODS_DIR / f"{today.isoformat()}.txt"
     mood = read_text_or_empty(mood_path) if signature and not mood_path.is_symlink() else ""
     note_error = False
