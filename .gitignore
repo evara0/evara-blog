@@ -17,9 +17,17 @@ htmlcov/
 /resources/notes/*.txt
 /resources/moods/
 /resources/media/
-/resources/articles/
+# Only the two migrated public articles ship with the source.
+/resources/articles/*
+!/resources/articles/ai-coding-workflow/
+/resources/articles/ai-coding-workflow/*
+!/resources/articles/ai-coding-workflow/index.md
+!/resources/articles/data-structure-as-ai-api/
+/resources/articles/data-structure-as-ai-api/*
+!/resources/articles/data-structure-as-ai-api/index.md
 /resources/signatures/
 /resources/signature.txt
+/resources/html-script-allowlist.toml
 
 dist/
 backups/

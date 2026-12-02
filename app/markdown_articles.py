@@ -2,9 +2,11 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from html.parser import HTMLParser
 import logging
 from pathlib import Path
 import re
+from typing import Literal, TextIO
 from urllib.parse import quote, unquote, urlsplit
 
 from markdown_it import MarkdownIt
@@ -13,6 +15,7 @@ import yaml
 LOG = logging.getLogger(__name__)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif"}
+ASSET_TYPES = IMAGE_TYPES | {".css": "text/css"}
 
 
 @dataclass(frozen=True)
@@ -23,27 +26,88 @@ class Article:
     summary: str
     tags: list[str]
     body: str
+    format: Literal["markdown", "html"] = "markdown"
+
+
+class _HTMLMetadata(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title: list[str] = []
+        self.fields: dict[str, str] = {}
+        self.in_title = False
+        self.finished = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.finished:
+            return
+        if tag == "body":
+            self.finished = True
+        elif tag == "title":
+            self.in_title = True
+        elif tag == "meta":
+            attributes = dict(attrs)
+            name = (attributes.get("name") or "").lower()
+            if name in {"description", "date", "keywords", "draft"}:
+                self.fields[name] = attributes.get("content") or ""
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "head":
+            self.finished = True
+        elif tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title and not self.finished:
+            self.title.append(data)
+
+
+def _read_html_metadata(source: TextIO) -> dict:
+    parser = _HTMLMetadata()
+    try:
+        for line in source:
+            parser.feed(line)
+            if parser.finished:
+                break
+    except AssertionError as exc:
+        raise ValueError("invalid HTML metadata") from exc
+    fields = parser.fields
+    return {
+        "title": "".join(parser.title),
+        "summary": fields.get("description"),
+        "date": fields.get("date"),
+        "tags": [tag.strip() for tag in fields.get("keywords", "").split(",") if tag.strip()],
+        "draft": {"true": True, "false": False}.get(fields.get("draft", "false").strip().lower()),
+    }
+
+
+def _read_markdown_metadata(source: TextIO) -> object:
+    if source.readline().strip() != "---":
+        raise ValueError("missing front matter")
+    lines = []
+    for line in source:
+        if line.strip() == "---":
+            return yaml.safe_load("".join(lines))
+        lines.append(line)
+    raise ValueError("unclosed front matter")
 
 
 def read_article(root: Path, slug: str, today: date | None = None, *, include_body: bool = True) -> Article | None:
     if not SLUG.fullmatch(slug):
         return None
     folder = root / slug
-    path = folder / "index.md"
+    markdown = folder / "index.md"
     try:
+        path = markdown if markdown.exists() or markdown.is_symlink() else folder / "index.html"
         if folder.is_symlink() or path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
             return None
+        article_format = "markdown" if path == markdown else "html"
         with path.open(encoding="utf-8-sig") as source:
-            if source.readline().strip() != "---":
-                raise ValueError("missing front matter")
-            lines = []
-            for line in source:
-                if line.strip() == "---":
-                    break
-                lines.append(line)
+            if article_format == "html":
+                metadata = _read_html_metadata(source)
+                if include_body:
+                    source.seek(0)
             else:
-                raise ValueError("unclosed front matter")
-            metadata = yaml.safe_load("".join(lines))
+                metadata = _read_markdown_metadata(source)
             body = source.read() if include_body else ""
         if not isinstance(metadata, dict):
             raise ValueError("front matter must be a mapping")
@@ -60,7 +124,7 @@ def read_article(root: Path, slug: str, today: date | None = None, *, include_bo
             raise ValueError("invalid date or draft")
         if draft or published > (today or date.today()):
             return None
-        return Article(slug, title.strip(), published, summary.strip(), [tag.strip() for tag in tags], body)
+        return Article(slug, title.strip(), published, summary.strip(), [tag.strip() for tag in tags], body, article_format)
     except FileNotFoundError:
         return None
     except (OSError, UnicodeError, ValueError, yaml.YAMLError) as exc:
@@ -84,8 +148,9 @@ def list_articles(root: Path, *, today: date | None = None) -> list[Article]:
     return sorted(articles, key=lambda article: (-article.date.toordinal(), article.slug))
 
 
-def image_path(root: Path, slug: str, name: str) -> Path | None:
-    if not read_article(root, slug, include_body=False):
+def article_asset_path(root: Path, slug: str, name: str) -> Path | None:
+    article = read_article(root, slug, include_body=False)
+    if article is None:
         return None
     parts = name.split("/")
     if not parts or any(not part or part in (".", "..") or "\\" in part or ":" in part or part.startswith(".") for part in parts):
@@ -97,7 +162,8 @@ def image_path(root: Path, slug: str, name: str) -> Path | None:
             path = path / part
             if path.is_symlink():
                 return None
-        if path.suffix.lower() not in IMAGE_TYPES or not path.resolve().is_relative_to(folder.resolve()) or not path.is_file():
+        types = ASSET_TYPES if article.format == "html" else IMAGE_TYPES
+        if path.suffix.lower() not in types or not path.resolve().is_relative_to(folder.resolve()) or not path.is_file():
             return None
     except OSError:
         return None

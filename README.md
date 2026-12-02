@@ -2,10 +2,10 @@
 
 使用 FastAPI 和原生 HTML/CSS/JavaScript 的轻量个人博客，无数据库、在线编辑或前端编译步骤。
 
-- `/`：主页，依次展示签名与可选的心情表情、最近发布的两篇 Markdown 技术文章、最近一天的正在做便签。
+- `/`：主页，依次展示签名与可选的心情表情、最近发布的两篇技术文章、最近一天的正在做便签。
 - `/now`：最近便签、月历与逐条翻页。
 - `/projects`：个人项目。
-- `/blog`：技术博客，包含 Markdown 文章目录和原有技术文章；`/blog/<slug>` 阅读 Markdown 正文。
+- `/blog`：Markdown 与 HTML 技术文章目录，`/blog/<slug>` 阅读正文。
 - `/records/media`：书籍、电影、动漫、剧集、游戏和专辑的封面墙。
 - `/articles`：文章转盘与正文。旧入口 `/records/notes` 跳转到这里。
 - `/me`：个人简介和个人足迹。
@@ -34,7 +34,7 @@ resources/
 ├── signatures/YYYY-MM-DD.txt   # 当天的签名
 ├── moods/YYYY-MM-DD.txt        # 当天的可选表情
 ├── notes/YYYY-MM-DD.txt        # 正在做便签
-├── articles/<slug>/index.md    # 技术文章，配图放在所属文章目录
+├── articles/<slug>/            # 技术文章用 index.md 或 index.html
 ├── media/records.json         # 书影音记录，封面放在 media/covers/
 ├── media/reviews/<slug>.md     # 书影音长评
 └── examples/                  # 签名、文章和书影音格式示例
@@ -57,7 +57,7 @@ resources/
 | 主页与正在做 | `app/static/index.html`、`app/templates/home.html`、`app/static/now.html` |
 | 公共样式与便签交互 | `app/static/style.css`、`app.js` |
 | 栏目与个人内容 | `app/static/projects.html`、`records.html`、`record-media.html`、`me.html` |
-| 技术文章内容 | `resources/articles/<slug>/index.md`、`app/technical_articles.json` |
+| 技术文章内容 | `resources/articles/<slug>/index.md` 或 `index.html` |
 | 技术博客模板与排版 | `app/templates/blog.html`、`app/static/technical-blog.css` |
 | 文章页面与样式 | `app/templates/articles.html`、`app/static/articles/` |
 | 保留的旧宇宙页面 | `app/legacy/me.html`；相关资源 `app/static/me.css`、`me.js`、`me-scene.js` |
@@ -113,11 +113,37 @@ draft: false
 
 `title`、`date`、`summary`、`tags` 必填；标题与摘要为非空字符串，日期为 `YYYY-MM-DD`，标签为字符串列表（可以为空）。`draft` 可省略，默认为 `false`，设为 `true` 时不公开。日期晚于服务器本地当天、元数据无效或文件无法读取的文章不会出现在列表，正文和图片也返回 404；无效条目会在服务日志中提示。相同日期按 slug 排序。保存或新增文件后刷新即可，无需重启。
 
-正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在同一文章目录或其子目录，使用相对路径；支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。`resources/articles/` 默认被 Git 忽略，实际文章和配图由使用者维护，不随共享源码提交；要备份或发布内容需自行安排。
+正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在同一文章目录或其子目录，使用相对路径。支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。
 
-## 维护原有技术博客文章
+从旧技术博客迁入的两篇公开文章随源码交付，其他本地技术文章和配图默认由 Git 忽略。旧 `/blog#ai-coding-workflow` 和 `/blog#data-structure-as-ai-api` 书签可进入各自的独立正文页。禁用脚本时，书签仍会定位到对应的目录链接。
 
-在 `app/technical_articles.json` 的 UTF-8 数组中添加一条记录，填写 `slug`、`title`、`summary` 和至少包含一段正文的 `paragraphs`。数组顺序即展示顺序，`slug` 使用唯一的小写字母、数字和连字符，发布后保持稳定，以保留 `/blog#slug` 的链接。正文以纯文本渲染，可选的 `appearance: "data"` 使用弧线卡片样式。保存后刷新 `/blog` 即可看到更新。
+## 发布 HTML 技术文章
+
+将完整的 UTF-8 文档保存为 `resources/articles/<slug>/index.html`。在 `<head>` 内填写标题、发布日期和摘要，标签和草稿状态可选。
+
+```html
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文章标题</title>
+  <meta name="date" content="2026-12-02">
+  <meta name="description" content="文章摘要">
+  <meta name="keywords" content="HTML, 示例">
+  <meta name="draft" content="false">
+</head>
+```
+
+文章会和 Markdown 一起进入目录与首页排序。同一目录同时有 `index.md` 和 `index.html` 时优先使用 Markdown。正文可用内联 CSS，或用相对路径引用本目录内的 CSS 和配图。读者可在文章页浏览或单独打开正文。HTML 默认在静态沙箱中展示，表单和外部脚本被禁用。
+
+### 授权互动 HTML
+
+核对内联 JavaScript 后，将它的哈希登记在 `resources/html-script-allowlist.toml`。例如在项目根目录执行以下命令，为指定文章生成配置片段。将片段加入已有配置，保留其他已核对的条目。
+
+```bash
+python -c "import json; from pathlib import Path; from app.article_scripts import inline_script_hashes; slug='transformer-translation'; doc=Path('resources/articles', slug, 'index.html').read_text(encoding='utf-8-sig'); print(f'[{slug}]'); print('script_hashes = ' + json.dumps(inline_script_hashes(doc)))"
+```
+
+页面内嵌和单独打开的正文使用同一份授权。文章的脚本集合须与配置完整匹配，变更任何脚本后需重新核对并更新哈希。删除对应表或保存不匹配的配置后，刷新即回到静态模式。授权配置由 Git 忽略，部署时与对应 HTML 一起同步到服务端。
 
 ## 发布文章与本机预览
 
@@ -185,7 +211,7 @@ node --test tests/test_personal_interactions.cjs
 
 ## 后端访问统计
 
-FastAPI 记录公开页面浏览、旧技术文章打开、书影音来源链接点击和页面可见停留时间。数据默认写入站点目录下的 `.site-data/analytics.sqlite3`。线上可用 `EVARA_ANALYTICS_DB` 指定一个受限的持久化路径，应用进程和维护者应使用同一配置。`EVARA_ANALYTICS_DB=off` 可关闭采集。使用 Uvicorn 反向代理时，只将实际入口加入 `--forwarded-allow-ips`，并确认入口向应用传递可信的客户端地址和协议。确认 HTML 请求到达 FastAPI，或明确记录入口缓存导致的覆盖范围。
+FastAPI 记录公开页面浏览、书影音来源链接点击和页面可见停留时间。技术文章按独立正文页统计，历史的旧文章打开事件仍可查询。数据默认写入站点目录下的 `.site-data/analytics.sqlite3`。线上可用 `EVARA_ANALYTICS_DB` 指定一个受限的持久化路径，应用进程和维护者应使用同一配置。`EVARA_ANALYTICS_DB=off` 可关闭采集。使用 Uvicorn 反向代理时，只将实际入口加入 `--forwarded-allow-ips`，并确认入口向应用传递可信的客户端地址和协议。确认 HTML 请求到达 FastAPI，或明确记录入口缓存导致的覆盖范围。
 
 维护命令在服务器上执行，日期按 Asia/Shanghai 计算，`--to` 不含当天。日报可用 `--save` 保存已结束日期的快照。
 

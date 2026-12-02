@@ -6,7 +6,15 @@
   <header class="article-header"><time datetime="{{ article.date.isoformat() }}">{{ article.date.isoformat() }}</time><h1>{{ article.title }}</h1><p>{{ article.summary }}</p>
     {% if article.tags %}<ul class="article-tags" aria-label="标签">{% for tag in article.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
   </header>
+  {% if article.format == "html" %}
+  {% set document_url = "/blog/" ~ article.slug ~ "/assets/index.html" %}
+  <div class="article-document">
+    <a class="back-link" href="{{ document_url }}" target="_blank" rel="noopener">在新页面打开 HTML 正文 <span aria-hidden="true">↗</span></a>
+    <iframe src="{{ document_url }}" title="{{ article.title }}正文" sandbox{% if script_hashes %}="allow-scripts"{% endif %}></iframe>
+  </div>
+  {% else %}
   {% if toc %}<nav class="article-toc" aria-label="文章目录"><h2>目录</h2><ol>{% for item in toc %}<li class="toc-level-{{ item.level }}"><a href="#{{ item.id }}">{{ item.label }}</a></li>{% endfor %}</ol></nav>{% endif %}
   <div class="article-body">{{ content }}</div>
+  {% endif %}
 </article>
 {% endblock %}

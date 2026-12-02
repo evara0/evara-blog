@@ -14,10 +14,12 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from app.analytics_web import AnalyticsRoute, analytics_event, analytics_lifespan, media_source_id
+from app.article_scripts import approved_script_hashes
 from app.articles import load_articles, render_article, render_directory
 from app.markdown_articles import (
+    ASSET_TYPES,
     IMAGE_TYPES,
-    image_path,
+    article_asset_path,
     list_articles,
     read_article,
     render_article as render_markdown_article,
@@ -25,18 +27,18 @@ from app.markdown_articles import (
 )
 from app.media_records import group_media_records, load_media_records, published_cover, read_media_review
 from app.notes import current_note, monthly_notes
-from app.technical_blog import load_technical_articles, render_technical_blog
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "app" / "static"
 RESOURCES_DIR = BASE_DIR / "resources"
+HTML_SCRIPT_ALLOWLIST = RESOURCES_DIR / "html-script-allowlist.toml"
 NOTES_DIR = RESOURCES_DIR / "notes"
 MOODS_DIR = RESOURCES_DIR / "moods"
 SIGNATURES_DIR = RESOURCES_DIR / "signatures"
 ARTICLES_FILE = BASE_DIR / "app" / "articles.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
-TECHNICAL_ARTICLES_FILE = BASE_DIR / "app" / "technical_articles.json"
+LEGACY_BLOG_FRAGMENTS = frozenset({"ai-coding-workflow", "data-structure-as-ai-api"})
 MEDIA_DIR = RESOURCES_DIR / "media"
 TEMPLATES_DIR = STATIC_DIR.parent / "templates"
 templates = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=select_autoescape(["html"]))
@@ -145,25 +147,46 @@ def projects() -> HTMLResponse:
 
 @app.get("/blog", include_in_schema=False)
 def blog() -> HTMLResponse:
-    legacy_articles = load_technical_articles(TECHNICAL_ARTICLES_FILE)
-    response = render_page(
+    return render_page(
         "blog.html",
         directory=TEMPLATES_DIR,
         MARKDOWN_ARTICLES=templates.get_template("_article_list.html").render(
             articles=list_articles(MARKDOWN_ARTICLES_DIR),
+            legacy_fragments=LEGACY_BLOG_FRAGMENTS,
         ),
-        TECHNICAL_BLOG_CONTENT=render_technical_blog(legacy_articles),
     )
-    response.analytics_content = {article.slug: article.title for article in legacy_articles}
-    return response
+
+
+@app.get("/blog/{slug}/assets/index.html", include_in_schema=False)
+def html_article_document(slug: str) -> HTMLResponse:
+    article = read_article(MARKDOWN_ARTICLES_DIR, slug)
+    if article is None or article.format != "html":
+        raise HTTPException(status_code=404, detail="找不到 HTML 正文")
+    script_hashes = approved_script_hashes(HTML_SCRIPT_ALLOWLIST, slug, article.body)
+    policy = [
+        "sandbox allow-scripts" if script_hashes else "sandbox",
+        "default-src 'none'",
+        "img-src 'self' data:",
+        "style-src 'self' 'unsafe-inline'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'self'",
+    ]
+    if script_hashes:
+        policy.append("script-src " + " ".join(f"'{digest}'" for digest in script_hashes))
+    return HTMLResponse(article.body, headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "; ".join(policy),
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @app.get("/blog/{slug}/assets/{name:path}", include_in_schema=False)
-def markdown_image(slug: str, name: str) -> FileResponse:
-    path = image_path(MARKDOWN_ARTICLES_DIR, slug, name)
+def article_asset(slug: str, name: str) -> FileResponse:
+    path = article_asset_path(MARKDOWN_ARTICLES_DIR, slug, name)
     if path is None:
-        raise HTTPException(status_code=404, detail="找不到图片")
-    return FileResponse(path, media_type=IMAGE_TYPES[path.suffix.lower()], headers={
+        raise HTTPException(status_code=404, detail="找不到文章资源")
+    return FileResponse(path, media_type=ASSET_TYPES[path.suffix.lower()], headers={
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store",
     })
@@ -174,9 +197,19 @@ def markdown_article(slug: str) -> HTMLResponse:
     article = read_article(MARKDOWN_ARTICLES_DIR, slug)
     if article is None:
         raise HTTPException(status_code=404, detail="找不到这篇技术文章")
-    html, toc = render_markdown_article(article)
+    script_hashes = ()
+    if article.format == "html":
+        content, toc = "", []
+        script_hashes = approved_script_hashes(HTML_SCRIPT_ALLOWLIST, slug, article.body)
+    else:
+        html, toc = render_markdown_article(article)
+        content = Markup(html)
     page = templates.get_template("article.html").render(
-        article=article, content=Markup(html), toc=toc, signature=read_signature(),
+        article=article,
+        content=content,
+        toc=toc,
+        signature=read_signature(),
+        script_hashes=script_hashes,
     )
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 

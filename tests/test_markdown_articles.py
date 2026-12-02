@@ -1,4 +1,6 @@
+from base64 import b64encode
 from datetime import date, timedelta
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -6,7 +8,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from app.markdown_articles import image_path, read_article, render_article
+from app.markdown_articles import article_asset_path, read_article, render_article
 from app.main import app
 
 
@@ -18,6 +20,8 @@ class ArticleTests(unittest.TestCase):
         self.patcher = patch("app.main.MARKDOWN_ARTICLES_DIR", self.root)
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
+        self.allowlist = self.root / "html-script-allowlist.toml"
+        self.enterContext(patch("app.main.HTML_SCRIPT_ALLOWLIST", self.allowlist))
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 
@@ -27,9 +31,22 @@ class ArticleTests(unittest.TestCase):
         (folder / "index.md").write_text("---\n" + (metadata or 'title: 文章\ndate: 2020-01-02\nsummary: 摘要\ntags: [Python, 测试]\n') + "---\n" + body, encoding="utf-8")
         return folder
 
+    def write_html(self, slug, *, published="2020-03-04", summary="HTML 摘要", draft="false"):
+        folder = self.root / slug
+        folder.mkdir(exist_ok=True)
+        date_meta = f'<meta name="date" content="{published}">' if published else ""
+        (folder / "index.html").write_text(
+            f'<!doctype html><html><head><title>静态 HTML &amp; 文章</title>{date_meta}'
+            f'<meta name="description" content="{summary}"><meta name="keywords" content="HTML, 图表">'
+            f'<meta name="draft" content="{draft}"><link rel="stylesheet" href="layout.css">'
+            '</head><body><h2>正文</h2><img src="image.png" alt=""><script>window.ran = true</script></body></html>',
+            encoding="utf-8-sig",
+        )
+        return folder
+
     def test_empty_refresh_order_and_home_limit(self):
-        self.assertIn("暂无 Markdown 技术文章", self.client.get("/").text)
-        self.assertIn("暂无 Markdown 技术文章", self.client.get("/blog").text)
+        self.assertIn("暂无技术文章", self.client.get("/").text)
+        self.assertIn("暂无技术文章", self.client.get("/blog").text)
         for n in range(10):
             self.write(f"post-{n}", f"title: 第{n}篇\ndate: 2020-01-{n+1:02}\nsummary: 摘要\ntags: []\n")
         home = self.client.get("/").text
@@ -41,12 +58,27 @@ class ArticleTests(unittest.TestCase):
             self.assertNotIn(f'href="/blog/post-{n}"', home)
         self.assertLess(home.index("第9篇"), home.index("第8篇"))
         self.assertEqual(listing.count('class="article-row"'), 10)
-        self.assertIn('href="#ai-coding-workflow"', listing)
+        self.assertNotIn("data-blog-fragment", listing)
         self.assertIn('href="/articles"', self.client.get("/blog/post-9").text)
         self.assertIn('href="/blog" aria-current="page"', self.client.get("/blog/post-9").text)
         self.assertLess(listing.index("第9篇"), listing.index("第0篇"))
         self.write("post-9", "title: 修改后\ndate: 2020-01-10\nsummary: 摘要\ntags: []\n")
         self.assertIn("修改后", self.client.get("/").text)
+
+    def test_old_technical_blog_bookmarks_link_to_published_markdown(self):
+        slug = "ai-coding-workflow"
+        self.write(slug, body="第一段\n\n第二段")
+        page = self.client.get("/blog").text
+        self.assertIn(f'href="/blog/{slug}" id="{slug}" data-blog-fragment', page)
+        self.assertNotIn("data-blog-fragment", self.client.get("/").text)
+        self.assertNotIn("第二段", page)
+        article = self.client.get(f"/blog/{slug}")
+        self.assertEqual(article.status_code, 200)
+        self.assertIn("<p>第二段</p>", article.text)
+        redirect = self.client.get("/static/blog.html", follow_redirects=False)
+        self.assertEqual((redirect.status_code, redirect.headers["location"]), (308, "/blog"))
+        script = self.client.get("/static/blog-fragments.js")
+        self.assertEqual(script.status_code, 200)
 
     def test_invalid_unpublished_and_missing(self):
         self.write("valid")
@@ -63,6 +95,92 @@ class ArticleTests(unittest.TestCase):
             for slug in ("draft", "future", "invalid", "bad-draft"):
                 self.assertNotIn(f'href="/blog/{slug}"', self.client.get(path).text)
 
+    def test_html_document_uses_shared_catalog_and_isolated_reader(self):
+        self.write("markdown")
+        folder = self.write_html("html-report")
+        (folder / "layout.css").write_text("h2 { color: navy; }", encoding="utf-8")
+        (folder / "image.png").write_bytes(b"test image")
+        (folder / "private.txt").write_text("private", encoding="utf-8")
+        for route in ("/", "/blog"):
+            listing = self.client.get(route)
+            self.assertLess(listing.text.index("/blog/html-report"), listing.text.index("/blog/markdown"))
+            self.assertIn("静态 HTML &amp; 文章", listing.text)
+            self.assertIn("2020-03-04", listing.text)
+            self.assertIn("<li>图表</li>", listing.text)
+        reader = self.client.get("/blog/html-report")
+        self.assertEqual(reader.status_code, 200)
+        self.assertIn('<iframe src="/blog/html-report/assets/index.html"', reader.text)
+        self.assertIn("sandbox", reader.text)
+        self.assertNotIn("window.ran", reader.text)
+        document = self.client.get("/blog/html-report/assets/index.html")
+        self.assertEqual(document.status_code, 200)
+        self.assertIn("<h2>正文</h2>", document.text)
+        self.assertTrue(document.headers["content-security-policy"].startswith("sandbox;"))
+        self.assertEqual(document.headers["x-content-type-options"], "nosniff")
+        self.assertEqual(self.client.get("/blog/html-report/assets/image.png").content, b"test image")
+        style = self.client.get("/blog/html-report/assets/layout.css")
+        self.assertEqual(style.status_code, 200)
+        self.assertTrue(style.headers["content-type"].startswith("text/css"))
+        for route in ("/blog/html-report/assets/private.txt", "/blog/markdown/assets/index.html"):
+            self.assertEqual(self.client.get(route).status_code, 404)
+        self.write_html("html-report", summary="更新后的摘要")
+        self.assertIn("更新后的摘要", self.client.get("/blog/html-report").text)
+
+    def test_unpublished_html_and_markdown_precedence(self):
+        for slug, fields in (
+            ("draft-html", {"draft": "true"}),
+            ("future-html", {"published": (date.today() + timedelta(days=1)).isoformat()}),
+            ("undated-html", {"published": ""}),
+        ):
+            self.write_html(slug, **fields)
+            for route in (f"/blog/{slug}", f"/blog/{slug}/assets/index.html"):
+                self.assertEqual(self.client.get(route).status_code, 404)
+            self.assertNotIn(f"/blog/{slug}", self.client.get("/blog").text)
+        both = self.write_html("both")
+        (both / "layout.css").write_text("p { color: navy; }", encoding="utf-8")
+        self.write("both", body="Markdown 正文")
+        self.assertIn("Markdown 正文", self.client.get("/blog/both").text)
+        self.assertEqual(self.client.get("/blog/both/assets/index.html").status_code, 404)
+        self.assertEqual(self.client.get("/blog/both/assets/layout.css").status_code, 404)
+
+    def test_html_scripts_require_an_exact_per_article_allowlist(self):
+        folder = self.write_html("approved")
+        self.write_html("unapproved")
+        source = folder / "index.html"
+        original = source.read_text(encoding="utf-8-sig")
+        digest = b64encode(sha256(b"window.ran = true").digest()).decode("ascii")
+        approved = f'[approved]\nscript_hashes = ["sha256-{digest}"]\n'
+
+        def check(slug, expected):
+            reader = self.client.get(f"/blog/{slug}")
+            self.assertEqual(reader.status_code, 200)
+            self.assertEqual('sandbox="allow-scripts"' in reader.text, expected)
+            doc = self.client.get(f"/blog/{slug}/assets/index.html")
+            self.assertEqual(doc.status_code, 200)
+            policy = doc.headers["content-security-policy"]
+            self.assertTrue(policy.startswith("sandbox allow-scripts;" if expected else "sandbox;"))
+            self.assertEqual(f"script-src 'sha256-{digest}'" in policy, expected)
+            self.assertNotIn("allow-same-origin", policy)
+
+        check("approved", False)
+        self.allowlist.write_text(approved, encoding="utf-8")
+        check("approved", True)
+        check("unapproved", False)
+        for invalid in (
+            original.replace("window.ran = true", "window.ran = false"),
+            original.replace("</body>", "<script>window.second = true</script></body>"),
+            original.replace("</body>", '<script src="external.js"></script></body>'),
+        ):
+            source.write_text(invalid, encoding="utf-8")
+            check("approved", False)
+        source.write_text(original, encoding="utf-8")
+        check("approved", True)
+        for invalid in ('[approved]\nscript_hashes = ["unsafe-inline"]', "[approved"):
+            self.allowlist.write_text(invalid, encoding="utf-8")
+            check("approved", False)
+        self.allowlist.unlink()
+        check("approved", False)
+
     def test_markdown_and_safe_images(self):
         folder = self.write("demo", body="# 重复\n\n## 重复\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n```python\nprint(1)\n```\n\n![图](./pic.png)\n\n<script>alert(1)</script>")
         (folder / "pic.png").write_bytes(b"png data")
@@ -76,7 +194,7 @@ class ArticleTests(unittest.TestCase):
         self.assertEqual(image.content, b"png data")
         self.assertEqual(image.headers["content-type"], "image/png")
         for path in ("private.txt", "index.md", "../private.png", ".hidden.png", "missing.png"):
-            self.assertIsNone(image_path(self.root, "demo", path))
+            self.assertIsNone(article_asset_path(self.root, "demo", path))
         self.assertIsNone(read_article(self.root, "../demo"))
         article = read_article(self.root, "demo")
         self.assertIsNotNone(article)

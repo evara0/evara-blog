@@ -97,26 +97,31 @@ class AnalyticsTests(unittest.TestCase):
     def test_browser_endpoint_accepts_only_validated_associations(self):
         origin = "https://example.test"
         endpoint = "/api/analytics/events"
-        with TestClient(app, base_url=origin) as client:
-            page = client.get("/blog")
+        media = self.path.parent / "media"
+        media.mkdir()
+        (media / "records.json").write_text(json.dumps([
+            {"title": "示例", "category": "book", "source_url": "https://example.org/book"},
+        ]), encoding="utf-8")
+        with patch("app.main.MEDIA_DIR", media), TestClient(app, base_url=origin) as client:
+            page = client.get("/records/media")
             view, token = re.search(r'data-view="([^"]+)" data-token="([^"]+)"', page.text).groups()
-            slug = re.search(r'<article class="journal-article" id="([^"]+)"', page.text)[1]
+            source_id = re.search(r'data-analytics-source="([^"]+)"', page.text)[1]
 
             def post(kind, origin=origin, **fields):
                 payload = {"id": uuid4().hex, "view_id": view, "token": token, "kind": kind} | fields
                 return client.post(endpoint, json=payload, headers={"Origin": origin})
 
             self.assertEqual(client.get(endpoint).status_code, 405)
-            self.assertEqual(post("content_open", "https://elsewhere.test", content_id=slug).status_code, 403)
+            self.assertEqual(post("content_click", "https://elsewhere.test", content_id=source_id).status_code, 403)
             self.assertEqual(post("visible_time", visible_ms=True).status_code, 422)
             self.assertEqual(client.post(endpoint, content=b"x" * 2049, headers={"Origin": origin}).status_code, 413)
             event_id = uuid4().hex
-            self.assertEqual(post("content_open", id=event_id, content_id=slug).status_code, 202)
-            post("content_open", id=event_id, content_id=slug)
-            post("content_open", content_id="unlisted")
-            post("content_click", content_id=slug)
-            post("content_open", token="a" * 64, content_id=slug)
-            post("content_open", view_id="a" * 32, content_id=slug)
+            self.assertEqual(post("content_click", id=event_id, content_id=source_id).status_code, 202)
+            post("content_click", id=event_id, content_id=source_id)
+            post("content_click", content_id="unlisted")
+            post("content_open", content_id=source_id)
+            post("content_click", token="a" * 64, content_id=source_id)
+            post("content_click", view_id="a" * 32, content_id=source_id)
             post("visible_time", visible_ms=1_000)
             post("visible_time", visible_ms=300)
             post("visible_time", visible_ms=10_000)

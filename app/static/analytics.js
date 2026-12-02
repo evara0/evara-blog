@@ -54,24 +54,12 @@
     if (visibleSince !== null) reportDuration(false);
   }, 15_000);
 
-  function legacyArticle(hash) {
-    if (!/^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hash)) return null;
-    const item = document.getElementById(hash.slice(1));
-    return item?.classList.contains("journal-article") ? item.id : null;
-  }
-
-  const initialArticle = legacyArticle(location.hash);
-  if (initialArticle) send("content_open", { content_id: initialArticle });
-
   function recordClick(event) {
     if (event.defaultPrevented || event.button > 1) return;
     const anchor = event.target.closest?.("a");
     if (!anchor) return;
     if (anchor.dataset.analyticsSource) {
       send("content_click", { content_id: anchor.dataset.analyticsSource }, true);
-    } else if (anchor.closest(".journal-index")) {
-      const article = legacyArticle(anchor.hash);
-      if (article) send("content_open", { content_id: article }, true);
     }
   }
 
