@@ -16,6 +16,8 @@ htmlcov/
 # Local site content. Format examples and the notes placeholder are shared.
 /resources/notes/*.txt
 /resources/moods/
+/resources/personal/
+/resources/footprints/
 /resources/media/
 # Only the two migrated public articles ship with the source.
 /resources/articles/*

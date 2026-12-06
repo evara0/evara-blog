@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from datetime import date
 from html import escape
+import json
 from pathlib import Path
 import re
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
@@ -26,7 +27,7 @@ from app.markdown_articles import (
     render_markdown,
 )
 from app.media_records import group_media_records, load_media_records, published_cover, read_media_review
-from app.notes import current_note, monthly_notes
+from app.notes import current_note, monthly_notes, note_files
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -36,6 +37,8 @@ HTML_SCRIPT_ALLOWLIST = RESOURCES_DIR / "html-script-allowlist.toml"
 NOTES_DIR = RESOURCES_DIR / "notes"
 MOODS_DIR = RESOURCES_DIR / "moods"
 SIGNATURES_DIR = RESOURCES_DIR / "signatures"
+PERSONAL_DIR = RESOURCES_DIR / "personal"
+FOOTPRINTS_FILE = RESOURCES_DIR / "footprints" / "visits.json"
 ARTICLES_FILE = BASE_DIR / "app" / "articles.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
 LEGACY_BLOG_FRAGMENTS = frozenset({"ai-coding-workflow", "data-structure-as-ai-api"})
@@ -137,7 +140,26 @@ def now() -> HTMLResponse:
 
 @app.get("/me", include_in_schema=False)
 def me() -> HTMLResponse:
-    return render_page("me.html")
+    try:
+        files = note_files(PERSONAL_DIR)
+        introduction = files[0][1].read_text(encoding="utf-8-sig").strip() if files else ""
+        content = escape(introduction) if introduction else "个人介绍暂未填写。"
+    except (OSError, UnicodeError):
+        content = "个人介绍暂时无法读取。"
+    return render_page("me.html", PERSONAL_INTRO=content)
+
+
+@app.get("/api/footprints", include_in_schema=False)
+def footprints() -> JSONResponse:
+    try:
+        data = json.loads(FOOTPRINTS_FILE.read_text(encoding="utf-8-sig"))
+        if not isinstance(data, list):
+            raise ValueError("Footprints must be a list")
+    except FileNotFoundError:
+        data = []
+    except (OSError, UnicodeError, ValueError):
+        return JSONResponse({"detail": "足迹记录暂时无法读取。"}, status_code=503, headers={"Cache-Control": "no-store"})
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/projects", include_in_schema=False)

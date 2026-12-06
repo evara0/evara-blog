@@ -223,6 +223,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset:
 .media-review-link:hover { text-decoration: underline; }
 .media-review { padding-bottom: 45px; }
 .page-intro, .about-copy p { color: #555; line-height: 1.9; max-width: 720px; }
+.about-copy .personal-intro { white-space: pre-wrap; overflow-wrap: anywhere; }
 .about-copy h2 { margin-bottom: 20px; }
 .record-list { border-top: 1.5px solid #111; }
 .record-list a { display: flex; justify-content: space-between; gap: 20px; padding: 24px 0; border-bottom: 1px solid #111; text-decoration: none; }

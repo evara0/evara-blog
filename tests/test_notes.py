@@ -148,7 +148,7 @@ class BlogPageTests(unittest.TestCase):
             "/projects": ["/static/projects/gallery.js"],
             "/blog": ["/static/blog-fragments.js"],
             "/articles": ["/static/articles/carousel.js"],
-            "/me": ["/static/vendor/leaflet/leaflet.js", "/static/footprints/footprints.js"],
+            "/me": ["/static/vendor/leaflet/leaflet.js", "/static/footprints/footprints.js?v=personal-3"],
         }
         with TemporaryDirectory() as directory, patch("app.main.MEDIA_DIR", Path(directory)), TestClient(app) as client:
             for path, title, active in [
@@ -222,11 +222,11 @@ class BlogPageTests(unittest.TestCase):
             self.assertIn('href="/now"', home.text)
 
     def test_personal_page_does_not_read_notes(self):
-        with patch("app.main.current_note", side_effect=OSError("notes unavailable")), TestClient(app) as client:
+        with TemporaryDirectory() as directory, patch("app.main.PERSONAL_DIR", Path(directory)), patch("app.main.current_note", side_effect=OSError("notes unavailable")), TestClient(app) as client:
+            (Path(directory) / "2026-01-01.txt").write_text("个人介绍测试", encoding="utf-8")
             response = client.get("/me")
             self.assertEqual(response.status_code, 200)
-            self.assertIn("EVARA", response.text)
-            self.assertIn("保持好奇", response.text)
+            self.assertIn("个人介绍测试", response.text)
 
 
 class NoteReadingTests(unittest.TestCase):

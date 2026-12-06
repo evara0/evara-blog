@@ -11,9 +11,9 @@
     return url.href;
   }
 
-  async function loadJson(filename) {
-    const response = await fetch(assetPath + filename, { redirect: 'error' });
-    if (!response.ok) throw new Error(`Unable to load ${filename}`);
+  async function loadJson(path) {
+    const response = await fetch(path, { redirect: 'error', cache: 'no-store' });
+    if (!response.ok) throw new Error(`Unable to load ${path}`);
     return response.json();
   }
 
@@ -49,7 +49,7 @@
   function normalizeVisits(data) {
     if (!Array.isArray(data)) throw new Error('Expected a list of visits');
     return data.filter((visit) => visit && typeof visit.cityId === 'string' &&
-      typeof visit.city === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(visit.date) &&
+      typeof visit.city === 'string' && /^\d{4}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?$/.test(visit.date) &&
       typeof visit.note === 'string').map((visit) => {
       let photo = null;
       if (visit.photo && typeof visit.photo.alt === 'string') {
@@ -223,10 +223,10 @@
   }
 
   async function start() {
-    const configRequest = loadJson('map.json').catch(() => undefined);
+    const configRequest = loadJson(assetPath + 'map.json').catch(() => undefined);
     let visits = [];
     try {
-      visits = normalizeVisits(await loadJson('visits.json'));
+      visits = normalizeVisits(await loadJson('/api/footprints'));
       renderVisits(byId('visits'), visits, true);
       byId('empty').hidden = visits.length > 0;
     } catch {

@@ -34,10 +34,12 @@ resources/
 ├── signatures/YYYY-MM-DD.txt   # 当天的签名
 ├── moods/YYYY-MM-DD.txt        # 当天的可选表情
 ├── notes/YYYY-MM-DD.txt        # 正在做便签
+├── personal/YYYY-MM-DD.txt     # 个人介绍，读取最新日期
+├── footprints/visits.json      # 个人足迹到访记录
 ├── articles/<slug>/            # 技术文章用 index.md 或 index.html
 ├── media/records.json         # 书影音记录，封面放在 media/covers/
 ├── media/reviews/<slug>.md     # 书影音长评
-└── examples/                  # 签名、文章和书影音格式示例
+└── examples/                  # 内容格式示例
 ```
 
 可在 `resources/moods/YYYY-MM-DD.txt` 中选填一个常见表情，例如 🌿 或 ☀️，文件使用 UTF-8。首页读取服务器当天的文件，把表情放在签名前。留空或省略该文件时只显示签名，修改后刷新即可。
@@ -48,7 +50,7 @@ resources/
 
 将签名写入 `resources/signatures/YYYY-MM-DD.txt`。服务器当天的文件显示在首页顶部和其他页面页尾，保存后刷新生效。文件支持 UTF-8 BOM、多行和 HTML 纯文本转义。当天签名缺失、空白、不可读或编码错误时省略签名区域。可复制 `resources/examples/signature.example.txt` 为日期文件后编辑。
 
-实际心情、便签、签名和 Markdown 文章由使用者维护，默认不进入 Git。`resources/examples/` 和 `resources/notes/.gitkeep` 随源码纳入版本管理。已有环境升级时，将旧签名文件（`resources/signature.txt` 或项目根目录的 `signature.txt`）移到 `resources/signatures/`，并用对应日期命名。仍在旧根目录的 `moods/`、`notes/` 和 `articles/` 移到 `resources/`，保留相对结构。目标同名内容先核对再迁移。重启服务后，原页面地址可继续使用。
+实际心情、便签、签名、个人介绍、足迹和大部分 Markdown 文章由使用者维护，默认不进入 Git。`resources/examples/` 和 `resources/notes/.gitkeep` 随源码纳入版本管理。已有环境升级时，将旧签名文件（`resources/signature.txt` 或项目根目录的 `signature.txt`）移到 `resources/signatures/`，并用对应日期命名。仍在旧根目录的 `moods/`、`notes/` 和 `articles/` 移到 `resources/`，保留相对结构。目标同名内容先核对再迁移。重启服务后，原页面地址可继续使用。
 
 ## 修改页面
 
@@ -56,7 +58,8 @@ resources/
 | --- | --- |
 | 主页与正在做 | `app/static/index.html`、`app/templates/home.html`、`app/static/now.html` |
 | 公共样式与便签交互 | `app/static/style.css`、`app.js` |
-| 栏目与个人内容 | `app/static/projects.html`、`records.html`、`record-media.html`、`me.html` |
+| 栏目与个人页结构 | `app/static/projects.html`、`records.html`、`record-media.html`、`me.html` |
+| 个人介绍与足迹 | `resources/personal/YYYY-MM-DD.txt`、`resources/footprints/visits.json` |
 | 技术文章内容 | `resources/articles/<slug>/index.md` 或 `index.html` |
 | 技术博客模板与排版 | `app/templates/blog.html`、`app/static/technical-blog.css` |
 | 文章页面与样式 | `app/templates/articles.html`、`app/static/articles/` |
@@ -159,9 +162,13 @@ uv run --frozen python -m scripts.preview_articles
 
 打开 [文章预览](http://127.0.0.1:8791/articles)。预览进程仅监听回环地址，从 `tests/fixtures/articles/` 读取四篇带「本机验收样例」标记的内容和封面。常规启动读取正式目录。
 
-## 维护个人足迹
+## 维护个人介绍与足迹
 
-`app/static/footprints/visits.json` 是按单次到访填写的数组。每条记录包含 `cityId`、显示用的 `city`、`date`（`YYYY-MM-DD`）和 `note`，可附 `photo` 对象，内含同源图片的 `src` 和替代文字 `alt`。同一城市的历次记录使用相同的 `cityId`。时间线与地图分别加载，城市缺少点位时仍可在时间线阅读。源码默认使用空数组。
+在 `resources/personal/` 创建 UTF-8 文件，命名为有效日期，例如 `2026-12-06.txt`。个人页读取文件名日期最新的文件（未来日期也参与排序），按纯文本展示并保留换行；空文件或缺失时显示空状态，读取失败时显示提示。可参考 `resources/examples/personal.example.txt`。保存后刷新即可。
+
+`resources/footprints/visits.json` 是按单次到访填写的 UTF-8 数组，可参考 `resources/examples/footprints.example.json`。每条记录包含 `cityId`、显示用的 `city`、`date`（`YYYY-MM-DD` 或 `YYYY-MM`）和 `note`；居住经历可以使用起始月份作为 `date`，并在 `note` 中写明完整起止月份。可附 `photo` 对象，内含同源图片的 `src` 和替代文字 `alt`。同一城市的历次记录使用相同的 `cityId`。时间线与地图分别加载，城市缺少点位时仍可在时间线阅读。缺失文件或空数组显示空状态，JSON 错误显示读取提示。保存后刷新即可。若旧环境在 `app/static/footprints/visits.json` 中有记录，核对后复制到新路径，避免覆盖已有内容。
+
+介绍和足迹文件不进入 Git 或代码发布包；不同环境的内容需分别维护和备份，代码发布后还需将对应内容放入服务器共享 `resources/` 才会显示。
 
 `app/static/footprints/atlas.svg` 是站内托管的海报式示意底图，使用 [Natural Earth 1:10m 公共领域地理数据](https://www.naturalearthdata.com/about/terms-of-use/) 绘制。它和 `map.json` 使用同一兰伯特投影。公开发布前核对适用的地图要求。
 
