@@ -13,21 +13,32 @@ htmlcov/
 .idea/
 .vscode/
 
-# Local site content. Format examples and the notes placeholder are shared.
-/resources/notes/*.txt
-/resources/moods/
-/resources/personal/
-/resources/footprints/
-/resources/media/
-# Only the two migrated public articles ship with the source.
+# Local content is ignored; only directory markers and examples are shared.
 /resources/articles/*
-!/resources/articles/ai-coding-workflow/
-/resources/articles/ai-coding-workflow/*
-!/resources/articles/ai-coding-workflow/index.md
-!/resources/articles/data-structure-as-ai-api/
-/resources/articles/data-structure-as-ai-api/*
-!/resources/articles/data-structure-as-ai-api/index.md
-/resources/signatures/
+!/resources/articles/.gitkeep
+/resources/carousel/*
+!/resources/carousel/.gitkeep
+!/resources/carousel/covers/
+/resources/carousel/covers/*
+!/resources/carousel/covers/.gitkeep
+/resources/footprints/*
+!/resources/footprints/.gitkeep
+/resources/media/*
+!/resources/media/.gitkeep
+!/resources/media/covers/
+/resources/media/covers/*
+!/resources/media/covers/.gitkeep
+!/resources/media/reviews/
+/resources/media/reviews/*
+!/resources/media/reviews/.gitkeep
+/resources/moods/*
+!/resources/moods/.gitkeep
+/resources/notes/*
+!/resources/notes/.gitkeep
+/resources/personal/*
+!/resources/personal/.gitkeep
+/resources/signatures/*
+!/resources/signatures/.gitkeep
 /resources/signature.txt
 /resources/html-script-allowlist.toml
 

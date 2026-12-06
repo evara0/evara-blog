@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 
@@ -32,16 +33,16 @@ from app.notes import current_note, monthly_notes, note_files
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "app" / "static"
-RESOURCES_DIR = BASE_DIR / "resources"
+RESOURCES_DIR = Path(os.environ.get("EVARA_RESOURCES_DIR") or BASE_DIR / "resources").expanduser().resolve()
 HTML_SCRIPT_ALLOWLIST = RESOURCES_DIR / "html-script-allowlist.toml"
 NOTES_DIR = RESOURCES_DIR / "notes"
 MOODS_DIR = RESOURCES_DIR / "moods"
 SIGNATURES_DIR = RESOURCES_DIR / "signatures"
 PERSONAL_DIR = RESOURCES_DIR / "personal"
 FOOTPRINTS_FILE = RESOURCES_DIR / "footprints" / "visits.json"
-ARTICLES_FILE = BASE_DIR / "app" / "articles.json"
+CAROUSEL_DIR = RESOURCES_DIR / "carousel"
+ARTICLES_FILE = CAROUSEL_DIR / "catalog.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
-LEGACY_BLOG_FRAGMENTS = frozenset({"ai-coding-workflow", "data-structure-as-ai-api"})
 MEDIA_DIR = RESOURCES_DIR / "media"
 TEMPLATES_DIR = STATIC_DIR.parent / "templates"
 templates = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=select_autoescape(["html"]))
@@ -174,7 +175,7 @@ def blog() -> HTMLResponse:
         directory=TEMPLATES_DIR,
         MARKDOWN_ARTICLES=templates.get_template("_article_list.html").render(
             articles=list_articles(MARKDOWN_ARTICLES_DIR),
-            legacy_fragments=LEGACY_BLOG_FRAGMENTS,
+            legacy_fragments=True,
         ),
     )
 
@@ -251,6 +252,22 @@ def articles() -> HTMLResponse:
         ARTICLE_SCRIPT='<script src="/static/articles/carousel.js" defer></script>' if catalog else "",
         ARTICLE_CONTENT=render_directory(catalog, ARTICLES_PREVIEW),
     )
+
+
+@app.get("/articles/images/{name}", include_in_schema=False)
+def carousel_image(name: str) -> FileResponse:
+    url = f"/articles/images/{name}"
+    articles = load_articles(ARTICLES_FILE)
+    if not any(entry.cover == url or any(image.src == url for image in entry.images) for entry in articles):
+        raise HTTPException(status_code=404, detail="找不到图片")
+    # Reuse the media cover resolver's filename, extension and symlink checks.
+    from app.media_records import _cover_path
+    path = _cover_path(CAROUSEL_DIR, name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="找不到图片")
+    return FileResponse(path, media_type=IMAGE_TYPES[path.suffix.lower()], headers={
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+    })
 
 
 @app.get("/articles/{slug}", include_in_schema=False)

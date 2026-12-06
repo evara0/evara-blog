@@ -17,21 +17,8 @@ class ArticleTests(TestCase):
         with TestClient(app) as client:
             response = client.get("/articles")
             self.assertEqual(response.status_code, 200)
-            article_path = "/articles/pudong-art-museum"
-            self.assertIn(f'href="{article_path}"', response.text)
-            self.assertNotIn("本机验收样例", response.text)
-            reading = client.get(article_path)
-            self.assertEqual(reading.status_code, 200)
-            self.assertIn("浦东美术馆之行--徒劳与行动", reading.text)
-            self.assertIn("wangzi", reading.text)
-            self.assertIn("https://mp.weixin.qq.com/s/XA3ENtpm5UlFx11RC2i10Q", reading.text)
-            for filename in ("cover.jpg", *(f"photo-{index:02}.jpg" for index in range(1, 8))):
-                url = f"/static/articles/pudong-art-museum/{filename}"
-                self.assertIn(f'src="{url}"', reading.text)
-                image = client.get(url)
-                self.assertEqual(image.status_code, 200)
-                self.assertEqual(image.headers["content-type"], "image/jpeg")
-            self.assertEqual(client.get("/articles/morning-streets").status_code, 404)
+            self.assertIn("还没有发布文章", response.text)
+            self.assertEqual(client.get("/articles/missing").status_code, 404)
             self.assertEqual(client.get("/static/article-preview/morning-streets.webp").status_code, 404)
             for legacy in ("/records/notes", "/static/record-notes.html"):
                 with self.subTest(legacy=legacy):
@@ -60,6 +47,24 @@ class ArticleTests(TestCase):
                     self.assertIn("本机验收样例", reading.text)
                     self.assertIn('href="/articles" aria-current="page"', reading.text)
                     self.assertNotIn("/static/articles/carousel.js", reading.text)
+
+    def test_local_images_only_when_referenced(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "covers").mkdir()
+            (root / "covers" / "cover.jpg").write_bytes(b"image")
+            (root / "covers" / "private.jpg").write_bytes(b"private")
+            catalog = root / "catalog.json"
+            catalog.write_text(json.dumps([{
+                "slug": "demo", "title": "标题", "summary": "摘要",
+                "cover": "/articles/images/cover.jpg", "cover_alt": "封面",
+                "paragraphs": ["正文"]
+            }]), encoding="utf-8")
+            with patch("app.main.CAROUSEL_DIR", root), patch("app.main.ARTICLES_FILE", catalog), TestClient(app) as client:
+                self.assertEqual(client.get("/articles/images/cover.jpg").content, b"image")
+                self.assertEqual(client.get("/articles/images/private.jpg").status_code, 404)
+                self.assertEqual(client.get("/articles/images/..%2Fcatalog.json").status_code, 404)
+                self.assertEqual(client.get("/articles/demo").status_code, 200)
 
     def test_public_content_refresh_and_html_escaping(self):
         with TemporaryDirectory() as folder, TestClient(app) as client:

@@ -60,12 +60,12 @@ class AnalyticsTests(unittest.TestCase):
                 self.assertEqual(db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0)
 
     def test_counts_only_public_page_responses_and_sets_cookie(self):
-        with TestClient(app, base_url="https://example.test", client=("192.0.2.4", 5)) as client:
+        with patch("app.main.ARTICLES_FILE", Path("tests/fixtures/articles/catalog.json")), TestClient(app, base_url="https://example.test", client=("192.0.2.4", 5)) as client:
             home = client.get("/?secret=skip")
             self.assertIn("HttpOnly", home.headers["set-cookie"])
             self.assertIn("Secure", home.headers["set-cookie"])
             self.assertIn("/static/analytics.js", home.text)
-            detail = client.get("/articles/" + json.loads(Path("app/articles.json").read_text("utf-8"))[0]["slug"])
+            detail = client.get("/articles/" + json.loads(Path("tests/fixtures/articles/catalog.json").read_text("utf-8"))[0]["slug"])
             self.assertEqual(detail.status_code, 200)
             client.get(detail.request.url)
             client.get("/missing")

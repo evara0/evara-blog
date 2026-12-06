@@ -150,7 +150,7 @@ class BlogPageTests(unittest.TestCase):
             "/articles": ["/static/articles/carousel.js"],
             "/me": ["/static/vendor/leaflet/leaflet.js", "/static/footprints/footprints.js?v=personal-3"],
         }
-        with TemporaryDirectory() as directory, patch("app.main.MEDIA_DIR", Path(directory)), TestClient(app) as client:
+        with TemporaryDirectory() as directory, patch("app.main.MEDIA_DIR", Path(directory)), patch("app.main.ARTICLES_FILE", Path("tests/fixtures/articles/catalog.json")), patch.dict("os.environ", {"EVARA_ANALYTICS_DB": "off"}), TestClient(app) as client:
             for path, title, active in [
                 ("/", "EVARA'S BLOG", "/"), ("/now", "正在做", "/now"),
                 ("/projects", "个人项目", "/projects"), ("/blog", "技术博客", "/blog"),

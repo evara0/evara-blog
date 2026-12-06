@@ -37,7 +37,8 @@ resources/
 ├── personal/YYYY-MM-DD.txt     # 个人介绍，读取最新日期
 ├── footprints/visits.json      # 个人足迹到访记录
 ├── articles/<slug>/            # 技术文章用 index.md 或 index.html
-├── media/records.json         # 书影音记录，封面放在 media/covers/
+├── carousel/catalog.json       # 图文文章目录；配图放在 carousel/covers/
+├── media/records.json          # 书影音记录，封面放在 media/covers/
 ├── media/reviews/<slug>.md     # 书影音长评
 └── examples/                  # 内容格式示例
 ```
@@ -50,7 +51,7 @@ resources/
 
 将签名写入 `resources/signatures/YYYY-MM-DD.txt`。服务器当天的文件显示在首页顶部和其他页面页尾，保存后刷新生效。文件支持 UTF-8 BOM、多行和 HTML 纯文本转义。当天签名缺失、空白、不可读或编码错误时省略签名区域。可复制 `resources/examples/signature.example.txt` 为日期文件后编辑。
 
-实际心情、便签、签名、个人介绍、足迹和大部分 Markdown 文章由使用者维护，默认不进入 Git。`resources/examples/` 和 `resources/notes/.gitkeep` 随源码纳入版本管理。已有环境升级时，将旧签名文件（`resources/signature.txt` 或项目根目录的 `signature.txt`）移到 `resources/signatures/`，并用对应日期命名。仍在旧根目录的 `moods/`、`notes/` 和 `articles/` 移到 `resources/`，保留相对结构。目标同名内容先核对再迁移。重启服务后，原页面地址可继续使用。
+实际心情、便签、签名、个人介绍、足迹、文章、图文目录和书影音内容由使用者维护，默认不进入 Git。各类别目录的 `.gitkeep` 和 `resources/examples/` 随源码纳入版本管理；`resources/html-script-allowlist.toml` 存放本地 HTML 脚本授权配置，也不进入 Git。已有环境升级时，将旧签名文件（`resources/signature.txt` 或项目根目录的 `signature.txt`）移到 `resources/signatures/`，并用对应日期命名。仍在旧根目录的 `moods/`、`notes/` 和 `articles/` 移到 `resources/`，保留相对结构。目标同名内容先核对再迁移。重启服务后，原页面地址可继续使用。
 
 ## 修改页面
 
@@ -118,7 +119,7 @@ draft: false
 
 正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在同一文章目录或其子目录，使用相对路径。支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。
 
-从旧技术博客迁入的两篇公开文章随源码交付，其他本地技术文章和配图默认由 Git 忽略。旧 `/blog#ai-coding-workflow` 和 `/blog#data-structure-as-ai-api` 书签可进入各自的独立正文页。禁用脚本时，书签仍会定位到对应的目录链接。
+技术文章与配图默认由 Git 忽略。文章目录链接支持以 slug 为锚点，启用脚本时旧的 `/blog#<slug>` 书签可跳转到独立正文页。
 
 ## 发布 HTML 技术文章
 
@@ -150,9 +151,11 @@ python -c "import json; from pathlib import Path; from app.article_scripts impor
 
 ## 发布文章与本机预览
 
-将公开文章写入 `app/articles.json` 的 UTF-8 数组。数组顺序即目录顺序。每篇使用唯一的 `slug`（小写字母、数字及连字符，例如 `morning-walk`），填写 `title`、`summary`、`cover`、`cover_alt` 及至少包含一段文字的 `paragraphs` 数组。`cover` 填写站内图片地址，例如 `/static/articles/covers/morning.webp`，建议使用 4:3 图幅。正文段落按纯文本展示，保存后刷新生效。数组为空时，公开文章页显示空状态。
+将公开文章写入 `resources/carousel/catalog.json` 的 UTF-8 数组；文件缺失或数组为空时显示空状态。数组顺序即目录顺序。每篇使用唯一的 `slug`（小写字母、数字及连字符，例如 `morning-walk`），填写 `title`、`summary`、`cover`、`cover_alt` 及至少包含一段文字的 `paragraphs` 数组。将图片放入 `resources/carousel/covers/`，`cover` 填写对应的站内地址，例如 `/articles/images/morning.webp`，建议使用 4:3 图幅。仅目录中引用的图片可访问。正文段落按纯文本展示，保存后刷新生效。数组为空时，公开文章页显示空状态。
 
-转存文章时，可填写 `author` 署名和 `source_url` 原文地址。正文配图写入 `images`，每张填写站内 `src`、替代文字 `alt`、实际像素 `width` 和 `height`，以及插入位置 `after_paragraph`（从第 1 段开始编号）。
+转存文章时，可填写 `author` 署名和 `source_url` 原文地址。正文配图写入 `images`，每张填写 `/articles/images/<文件名>` 格式的站内 `src`、替代文字 `alt`、实际像素 `width` 和 `height`，以及插入位置 `after_paragraph`（从第 1 段开始编号）。
+
+从旧版本迁移时，将原 `app/articles.json` 复制到新路径，将图片复制到 `resources/carousel/covers/` 并将 JSON 中的图片地址改为 `/articles/images/<文件名>`；若有重名文件须先改名。更新部署前请单独备份实际内容。
 
 在项目根目录启动本机样例：
 

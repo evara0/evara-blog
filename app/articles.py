@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
 
-STATIC_IMAGE_PATTERN = r"^/static/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.(?:avif|gif|jpe?g|png|svg|webp)$"
+STATIC_IMAGE_PATTERN = r"^(?:/static/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.(?:avif|gif|jpe?g|png|svg|webp)|/articles/images/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(?:avif|gif|jpe?g|png|webp))$"
 
 
 class ArticleImage(BaseModel):
@@ -51,6 +51,8 @@ def load_articles(path: Path) -> list[Article]:
         if len({article.slug for article in articles}) != len(articles):
             raise ValueError("article slugs must be unique")
         return articles
+    except FileNotFoundError:
+        return []
     except (OSError, ValueError) as error:
         raise HTTPException(status_code=503, detail="文章目录暂时无法读取") from error
 

@@ -58,7 +58,7 @@ class ArticleTests(unittest.TestCase):
             self.assertNotIn(f'href="/blog/post-{n}"', home)
         self.assertLess(home.index("第9篇"), home.index("第8篇"))
         self.assertEqual(listing.count('class="article-row"'), 10)
-        self.assertNotIn("data-blog-fragment", listing)
+        self.assertIn("data-blog-fragment", listing)
         self.assertIn('href="/articles"', self.client.get("/blog/post-9").text)
         self.assertIn('href="/blog" aria-current="page"', self.client.get("/blog/post-9").text)
         self.assertLess(listing.index("第9篇"), listing.index("第0篇"))

@@ -3,7 +3,7 @@
   {% for article in articles %}
   <article class="article-row">
     <time datetime="{{ article.date.isoformat() }}">{{ article.date.isoformat() }}</time>
-    <div><a class="article-row-title" href="/blog/{{ article.slug }}"{% if article.slug in legacy_fragments|default(()) %} id="{{ article.slug }}" data-blog-fragment{% endif %}>{{ article.title }}</a>
+    <div><a class="article-row-title" href="/blog/{{ article.slug }}"{% if legacy_fragments|default(false) %} id="{{ article.slug }}" data-blog-fragment{% endif %}>{{ article.title }}</a>
       <p>{{ article.summary }}</p>
       {% if article.tags %}<ul class="article-tags" aria-label="标签">{% for tag in article.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
     </div>
