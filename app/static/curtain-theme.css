@@ -1,0 +1,32 @@
+@font-face {
+  font-family: "IM Fell English";
+  src: url("/static/curtain-home/IMFeENrm28P.ttf") format("truetype");
+  font-display: swap;
+}
+:root {
+  color: #29362e;
+  background: #e9ddca;
+  font-family: Georgia, "Songti SC", SimSun, serif;
+  --ink: #29362e;
+  --paper: #f2e8d7;
+  --accent: #805d69;
+  --rule: #b8a596;
+  --muted: #6d7063;
+}
+body { color: #29362e; background: radial-gradient(ellipse at 50% 0, #f8f0e2, #e9ddca 75%); }
+h1, h2, h3 { font-family: Georgia, "Songti SC", SimSun, serif; letter-spacing: .01em; }
+.blog-header { border-color: #938174; }
+.site-brand { font-family: "IM Fell English", Georgia, serif; font-weight: 400; font-size: 1.35rem; }
+.brand-mark { color: #756052; border-color: #a28d7c; background: #dec3c4; font-family: Georgia, serif; }
+.site-nav { flex-wrap: wrap; gap: .45rem 1rem; }
+.site-nav a { padding: .35rem .65rem; background: #ddc4c4; border: 1px solid #ad9290; border-radius: 2px 6px 3px 5px; }
+.site-nav a[aria-current="page"], .site-nav a:hover { background: #caa9ae; border-color: #745b5c; }
+.current-card, .archive-grid, .article-row, .media-row { border-color: #aa9889; }
+.current-card, .calendar-panel, .entries-panel { background: #f6eddebb; }
+.calendar-panel { border-color: #aa9889; }
+.icon-button { background: #eadbd0; color: #29362e; border-color: #a48e80; }
+.icon-button:hover, .icon-button:focus-visible { background: #536257; color: #fff; }
+.technical-journal, .journal-title { color: #29362e; }
+.article-row-title, .column-link { color: #536558; }
+.site-footer { border-color: #a18d7f; }
+@media (max-width: 680px) { .site-nav { gap: .35rem; } .site-nav a { padding: .28rem .45rem; } }

@@ -1,31 +1,20 @@
-{% if signature %}
-<div class="home-signature">
-  {% if mood_emoji %}<span class="home-mood-emoji">{{ mood_emoji }}</span>{% endif %}
-  <p class="site-signature">{{ signature }}</p>
+<header class="hero">
+  <h1>EVARA’S BLOG</h1>
+  {% if signature %}<div class="home-signature"><blockquote class="paper-note daily">{% if mood_emoji %}<span class="home-mood-emoji">{{ mood_emoji }}</span>{% endif %}<span class="site-signature">{{ signature }}</span></blockquote></div>{% endif %}
+</header>
+<div class="reading-track">
+  <main id="main-content" class="reading">
+    <section class="paper-note articles" aria-labelledby="articles-heading">
+      <header class="section-heading"><h2 id="articles-heading">最新技术文章</h2><a href="/blog">全部文章 ↗</a></header>
+      {% if articles %}<ul id="article-list">{% for article in articles %}
+        <li class="article-row"><time datetime="{{ article.date.isoformat() }}">{{ article.date.isoformat() }}</time><div><a href="/blog/{{ article.slug }}">{{ article.title }}</a><p class="article-summary">{{ article.summary }}</p>{% if article.tags %}<ul class="article-tags" aria-label="标签">{% for tag in article.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}</div></li>
+      {% endfor %}</ul>{% else %}<p class="empty">暂无技术文章。</p>{% endif %}
+    </section>
+    <section class="paper-note note" aria-labelledby="now-heading">
+      <header class="section-heading"><h2 id="now-heading">正在做</h2><a href="/now">便签记录 ↗</a></header>
+      {% if note %}<time datetime="{{ note.date }}">{{ note.date }}</time><p id="note-text" class="note-text">{{ note.content }}</p>
+      {% elif note_error %}<p class="empty">暂时无法读取便签，请刷新重试。</p>
+      {% else %}<p class="empty">还没有正在做的记录。</p>{% endif %}
+    </section>
+  </main>
 </div>
-{% endif %}
-
-<section class="home-articles" aria-labelledby="articles-heading">
-  <div class="home-section-heading">
-    <h1 id="articles-heading">最新技术文章</h1>
-    <a class="column-link" href="/blog">查看技术博客 <span aria-hidden="true">↗</span></a>
-  </div>
-  {% include "_article_list.html" %}
-</section>
-
-<section class="home-now" aria-labelledby="now-heading">
-  <div class="home-section-heading">
-    <h2 id="now-heading">正在做</h2>
-    <a class="column-link" href="/now">查看正在做 <span aria-hidden="true">↗</span></a>
-  </div>
-  {% if note %}
-  <article class="home-note">
-    <time datetime="{{ note.date }}">{{ note.date }}</time>
-    <p class="note-text">{{ note.content }}</p>
-  </article>
-  {% elif note_error %}
-  <p class="home-empty">暂时无法读取便签，请刷新重试。</p>
-  {% else %}
-  <p class="home-empty">还没有正在做的记录。</p>
-  {% endif %}
-</section>

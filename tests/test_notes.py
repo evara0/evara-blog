@@ -143,6 +143,7 @@ class BlogPageTests(unittest.TestCase):
     def test_page_routes_navigation_and_script_isolation(self):
         paths = ["/", "/now", "/projects", "/blog", "/records/media", "/articles", "/me"]
         page_scripts = {
+            "/": ["/static/curtain-home/home.js"],
             "/now": ["/static/app.js"],
             "/projects": ["/static/projects/gallery.js"],
             "/blog": ["/static/blog-fragments.js"],
