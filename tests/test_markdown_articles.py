@@ -80,6 +80,23 @@ class ArticleTests(unittest.TestCase):
         script = self.client.get("/static/blog-fragments.js")
         self.assertEqual(script.status_code, 200)
 
+    def test_blog_combines_filters_and_keeps_published_options(self):
+        self.write("python", "title: Python 入门\ndate: 2020-01-01\nsummary: 编程指南\ntags: [Python, 基础]\n")
+        self.write("other", "title: 数据工程\ndate: 2021-02-01\nsummary: Python 数据\ntags: [数据]\n")
+        self.write("draft", "title: 秘密\ndate: 2020-01-01\nsummary: 草稿\ntags: [私人]\ndraft: true\n")
+        page = self.client.get("/blog", params={"q": "PYTHON", "tag": "基础", "year": "2020"}).text
+        self.assertEqual(page.count('class="article-row"'), 1)
+        self.assertIn('href="/blog/python" id="python"', page)
+        self.assertIn('value="数据"', page)
+        self.assertNotIn('value="私人"', page)
+        self.assertIn('id="other" data-blog-fragment', page)
+        self.assertIn('value="2020" selected', page)
+        self.assertIn('没有匹配的文章', self.client.get("/blog?q=不存在").text)
+        self.assertIn('href="/blog">清除筛选', page)
+        ordered = self.client.get("/blog?sort=oldest").text
+        self.assertLess(ordered.index('href="/blog/python" id='), ordered.index('href="/blog/other" id='))
+        self.assertIn('class="article-row"', self.client.get("/blog", params={"q": "数据", "tag": "数据", "year": "2021"}).text)
+
     def test_invalid_unpublished_and_missing(self):
         self.write("valid")
         self.write("draft", "title: 草稿\ndate: 2020-01-01\nsummary: 摘要\ntags: []\ndraft: true\n")

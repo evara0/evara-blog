@@ -1,0 +1,35 @@
+<form class="blog-search" method="get" action="/blog" id="blog-filters">
+  <label class="visually-hidden" for="blog-query">搜索标题、摘要或标签</label>
+  <input id="blog-query" name="q" type="search" value="{{ q }}" placeholder="搜索标题、摘要或标签">
+  <button type="submit">搜索</button>
+</form>
+<div class="blog-directory">
+  <aside class="blog-filters" aria-label="文章筛选">
+    <fieldset>
+      <legend>主题标签</legend>
+      <label><input form="blog-filters" type="radio" name="tag" value="" {% if not tag %}checked{% endif %}> 全部</label>
+      {% for option in tags %}<label><input form="blog-filters" type="radio" name="tag" value="{{ option }}" {% if tag == option %}checked{% endif %}> {{ option }}</label>{% endfor %}
+    </fieldset>
+    <label class="filter-heading" for="blog-year">年份</label>
+    <select form="blog-filters" id="blog-year" name="year">
+      <option value="">全部年份</option>
+      {% for option in years %}<option value="{{ option }}" {% if year == option|string %}selected{% endif %}>{{ option }}</option>{% endfor %}
+    </select>
+    <button form="blog-filters" type="submit" class="filter-submit">应用筛选</button>
+    <a class="clear-filters" href="/blog">清除筛选</a>
+  </aside>
+  <section class="blog-results" aria-labelledby="blog-results-title">
+    <div class="results-heading"><h2 id="blog-results-title">全部文章</h2>
+      <label for="blog-sort">排序</label>
+      <select form="blog-filters" id="blog-sort" name="sort"><option value="newest" {% if sort == 'newest' %}selected{% endif %}>最新发布</option><option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>最早发布</option></select>
+      <button form="blog-filters" type="submit">应用</button>
+    </div>
+    {% if articles %}
+      {% with legacy_fragments=true %}{% include '_article_list.html' %}{% endwith %}
+    {% elif all_articles %}<p class="empty-message">没有匹配的文章，请调整或清除筛选。</p>
+    {% else %}<p class="empty-message">暂无技术文章。</p>{% endif %}
+    {% for article in all_articles if article not in articles %}
+      <a class="fragment-fallback" id="{{ article.slug }}" data-blog-fragment href="/blog/{{ article.slug }}">{{ article.title }}</a>
+    {% endfor %}
+  </section>
+</div>

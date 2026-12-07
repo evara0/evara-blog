@@ -169,13 +169,24 @@ def projects() -> HTMLResponse:
 
 
 @app.get("/blog", include_in_schema=False)
-def blog() -> HTMLResponse:
+def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest") -> HTMLResponse:
+    all_articles = list_articles(MARKDOWN_ARTICLES_DIR)
+    q, tag, year = q.strip(), tag.strip(), year.strip()
+    sort = sort if sort in {"newest", "oldest"} else "newest"
+    needle = q.casefold()
+    articles = [article for article in all_articles
+                if (not needle or any(needle in value.casefold() for value in [article.title, article.summary, *article.tags]))
+                and (not tag or tag in article.tags)
+                and (not year or year == str(article.date.year))]
+    if sort == "oldest":
+        articles.sort(key=lambda article: (article.date, article.slug))
     return render_page(
         "blog.html",
         directory=TEMPLATES_DIR,
-        MARKDOWN_ARTICLES=templates.get_template("_article_list.html").render(
-            articles=list_articles(MARKDOWN_ARTICLES_DIR),
-            legacy_fragments=True,
+        MARKDOWN_ARTICLES=templates.get_template("_blog_directory.html").render(
+            articles=articles, all_articles=all_articles, q=q, tag=tag, year=year, sort=sort,
+            tags=sorted({t for article in all_articles for t in article.tags}, key=str.casefold),
+            years=sorted({article.date.year for article in all_articles}, reverse=True),
         ),
     )
 
