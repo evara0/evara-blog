@@ -36,7 +36,8 @@ resources/
 ├── notes/YYYY-MM-DD.txt        # 正在做便签
 ├── personal/YYYY-MM-DD.txt     # 个人介绍，读取最新日期
 ├── footprints/visits.json      # 个人足迹到访记录
-├── articles/<slug>/            # 技术文章用 index.md 或 index.html
+├── articles/YYYY-MM-DD-<slug>.md  # 技术文章（也支持 .html）
+├── articles/assets/<slug>/    # 技术文章的图片和样式
 ├── carousel/catalog.json       # 图文文章目录；配图放在 carousel/covers/
 ├── media/records.json          # 书影音记录，封面放在 media/covers/
 ├── media/reviews/<slug>.md     # 书影音长评
@@ -61,7 +62,7 @@ resources/
 | 公共样式与便签交互 | `app/static/style.css`、`app.js` |
 | 栏目与个人页结构 | `app/static/projects.html`、`records.html`、`record-media.html`、`me.html` |
 | 个人介绍与足迹 | `resources/personal/YYYY-MM-DD.txt`、`resources/footprints/visits.json` |
-| 技术文章内容 | `resources/articles/<slug>/index.md` 或 `index.html` |
+| 技术文章内容 | `resources/articles/YYYY-MM-DD-<slug>.md` 或 `.html` |
 | 技术博客模板与排版 | `app/templates/blog.html`、`app/static/technical-blog.css` |
 | 文章页面与样式 | `app/templates/articles.html`、`app/static/articles/` |
 | 保留的旧宇宙页面 | `app/legacy/me.html`；相关资源 `app/static/me.css`、`me.js`、`me-scene.js` |
@@ -99,7 +100,7 @@ resources/
 
 ## 发布 Markdown 技术文章
 
-每篇文章放在 `resources/articles/<slug>/index.md`，其中 slug 使用小写英文字母、数字和连字符，例如 `resources/articles/hello-python/index.md`。可复制 `resources/examples/article/` 作为起点；示例不会自动发布。文件使用 UTF-8，开头为 YAML front matter：
+每篇文章直接放在 `resources/articles/`，文件名使用 `YYYY-MM-DD-<slug>.md`，例如 `2026-01-01-hello-python.md`；日期必须与 front matter 一致，slug 使用小写英文字母、数字和连字符。可复制 `resources/examples/article/index.md` 作为起点。文件使用 UTF-8，开头为 YAML front matter：
 
 ```markdown
 ---
@@ -107,6 +108,7 @@ title: "文章标题"
 date: 2026-01-01
 summary: "文章摘要"
 tags: [Python, 笔记]
+category: Python
 draft: false
 ---
 
@@ -117,7 +119,7 @@ draft: false
 
 `title`、`date`、`summary`、`tags` 必填；标题与摘要为非空字符串，日期为 `YYYY-MM-DD`，标签为字符串列表（可以为空）。`draft` 可省略，默认为 `false`，设为 `true` 时不公开。日期晚于服务器本地当天、元数据无效或文件无法读取的文章不会出现在列表，正文和图片也返回 404；无效条目会在服务日志中提示。相同日期按 slug 排序。保存或新增文件后刷新即可，无需重启。
 
-技术博客左侧的大类及文章归属由 JSON 配置，不需要修改正文。默认配置位于 `app/blog_categories.json`；要维护自己的归属，可将其复制为 `resources/blog-categories.json` 并编辑：
+技术博客左侧大类由 JSON 配置，正文 `category` 必须是其中的类别。默认配置位于 `app/blog_categories.json`；可复制为 `resources/blog-categories.json` 并编辑：
 
 ```json
 {
@@ -127,17 +129,25 @@ draft: false
 }
 ```
 
-`articles` 的键是文章目录 slug，值必须是 `categories` 中的类别；没有指定的文章归入 `default`。同一篇文章属于一个大类，原有 `tags` 仍用于展示和关键词检索。配置保存后刷新生效；本地覆盖文件被 Git 忽略，须随个人内容备份。配置无效时服务记录警告并使用项目默认配置。
+`category` 优先于 JSON 中的旧 `articles` 映射；均未指定时归入 `default`。类别不在配置中时文章不发布。每篇文章属于一个大类，`tags` 仍用于展示和关键词检索。配置保存后刷新生效；本地覆盖文件被 Git 忽略，须随个人内容备份。
 
-正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在同一文章目录或其子目录，使用相对路径。支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。
+正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在 `resources/articles/assets/<slug>/` 或其子目录，正文使用相对路径，例如 `![说明](image.png)`。支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。
 
 技术文章与配图默认由 Git 忽略。文章目录链接支持以 slug 为锚点，启用脚本时旧的 `/blog#<slug>` 书签可跳转到独立正文页。
 
 ## 发布 HTML 技术文章
 
-将完整的 UTF-8 文档保存为 `resources/articles/<slug>/index.html`。在 `<head>` 内填写标题、发布日期和摘要，标签和草稿状态可选。
+将完整的 UTF-8 文档保存为 `resources/articles/YYYY-MM-DD-<slug>.html`。文件开头使用与 Markdown 相同的 YAML front matter（含 `title`、`date`、`summary`、`tags`、`category`），其后写完整 HTML 文档：
 
 ```html
+---
+title: 文章标题
+date: 2026-12-02
+summary: 文章摘要
+tags: [HTML, 示例]
+category: 其他
+---
+<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -149,14 +159,24 @@ draft: false
 </head>
 ```
 
-文章会和 Markdown 一起进入目录与首页排序。同一目录同时有 `index.md` 和 `index.html` 时优先使用 Markdown。正文可用内联 CSS，或用相对路径引用本目录内的 CSS 和配图。读者可在文章页浏览或单独打开正文。HTML 默认在静态沙箱中展示，表单和外部脚本被禁用。
+文章会和 Markdown 一起进入目录与首页排序。同日期和 slug 同时存在 Markdown 和 HTML 时优先使用 Markdown；同 slug 的不同日期文件视为冲突。HTML 的 front matter 不会传给浏览器，CSS 和配图放在 `articles/assets/<slug>/` 并使用相对路径。HTML 默认在静态沙箱中展示，表单和外部脚本被禁用。旧目录格式仍可读取。
+
+### 迁移旧文章
+
+先备份文章与配置，在项目根目录将旧目录复制到一个尚不存在的隔离目标目录：
+
+```powershell
+uv run --frozen python -m scripts.migrate_flat_articles E:/evara-blog/resources/articles E:/evara-blog/backups/flat-articles-preview --config E:/evara-blog/resources/blog-categories.json
+```
+
+脚本不修改源目录，不覆盖已有目标；分类使用已有配置映射或默认类别。核对输出、图片及 HTML 后，须在新代码生效时再切换内容目录，保留原目录作为回退。运行中的旧版代码不能读取平铺文件。
 
 ### 授权互动 HTML
 
 核对内联 JavaScript 后，将它的哈希登记在 `resources/html-script-allowlist.toml`。例如在项目根目录执行以下命令，为指定文章生成配置片段。将片段加入已有配置，保留其他已核对的条目。
 
 ```bash
-python -c "import json; from pathlib import Path; from app.article_scripts import inline_script_hashes; slug='transformer-translation'; doc=Path('resources/articles', slug, 'index.html').read_text(encoding='utf-8-sig'); print(f'[{slug}]'); print('script_hashes = ' + json.dumps(inline_script_hashes(doc)))"
+python -c "import json; from app.article_scripts import inline_script_hashes; from app.markdown_articles import read_article; from pathlib import Path; slug='transformer-translation'; doc=read_article(Path('resources/articles'), slug); print(f'[{slug}]'); print('script_hashes = ' + json.dumps(inline_script_hashes(doc.body)))"
 ```
 
 页面内嵌和单独打开的正文使用同一份授权。文章的脚本集合须与配置完整匹配，变更任何脚本后需重新核对并更新哈希。删除对应表或保存不匹配的配置后，刷新即回到静态模式。授权配置由 Git 忽略，部署时与对应 HTML 一起同步到服务端。

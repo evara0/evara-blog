@@ -14,6 +14,7 @@ import yaml
 
 LOG = logging.getLogger(__name__)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+FLAT_NAME = re.compile(r"(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.(md|html)\Z")
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif"}
 ASSET_TYPES = IMAGE_TYPES | {".css": "text/css"}
 
@@ -27,6 +28,8 @@ class Article:
     tags: list[str]
     body: str
     format: Literal["markdown", "html"] = "markdown"
+    category: str | None = None
+    flat: bool = False
 
 
 class _HTMLMetadata(HTMLParser):
@@ -91,20 +94,36 @@ def _read_markdown_metadata(source: TextIO) -> object:
     raise ValueError("unclosed front matter")
 
 
-def read_article(root: Path, slug: str, today: date | None = None, *, include_body: bool = True) -> Article | None:
+def read_article(root: Path, slug: str, today: date | None = None, *, include_body: bool = True, allowed_categories: list[str] | None = None) -> Article | None:
     if not SLUG.fullmatch(slug):
         return None
     folder = root / slug
-    markdown = folder / "index.md"
     try:
-        path = markdown if markdown.exists() or markdown.is_symlink() else folder / "index.html"
-        if folder.is_symlink() or path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+        candidates = [(entry, FLAT_NAME.fullmatch(entry.name)) for entry in root.iterdir() if entry.is_file() or entry.is_symlink()]
+        candidates = [(entry, match) for entry, match in candidates if match and match.group(2) == slug]
+        dates = {match.group(1) for _, match in candidates}
+        if len(dates) > 1:
+            LOG.warning("Ambiguous flat article slug %s", slug)
             return None
-        article_format = "markdown" if path == markdown else "html"
+        flat = bool(candidates)
+        if flat:
+            path, match = min(candidates, key=lambda item: item[1].group(3) != "md")
+            prefix_date = match.group(1)
+        else:
+            markdown = folder / "index.md"
+            path = markdown if markdown.exists() or markdown.is_symlink() else folder / "index.html"
+            prefix_date = None
+        if (not flat and folder.is_symlink()) or path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+            return None
+        article_format = "markdown" if path.suffix == ".md" else "html"
         with path.open(encoding="utf-8-sig") as source:
             if article_format == "html":
-                metadata = _read_html_metadata(source)
-                if include_body:
+                first = source.readline()
+                source.seek(0)
+                if first.strip() == "---":
+                    metadata = _read_markdown_metadata(source)
+                else:
+                    metadata = _read_html_metadata(source)
                     source.seek(0)
             else:
                 metadata = _read_markdown_metadata(source)
@@ -114,6 +133,7 @@ def read_article(root: Path, slug: str, today: date | None = None, *, include_bo
         title, summary, tags = (metadata.get(key) for key in ("title", "summary", "tags"))
         published = metadata.get("date")
         draft = metadata.get("draft", False)
+        category = metadata.get("category")
         if not all(isinstance(v, str) and v.strip() for v in (title, summary)):
             raise ValueError("title and summary must be nonempty strings")
         if not isinstance(tags, list) or not all(isinstance(tag, str) and tag.strip() for tag in tags):
@@ -122,9 +142,15 @@ def read_article(root: Path, slug: str, today: date | None = None, *, include_bo
             published = date.fromisoformat(published)
         if not isinstance(published, date) or isinstance(published, datetime) or not isinstance(draft, bool):
             raise ValueError("invalid date or draft")
+        if prefix_date and published.isoformat() != prefix_date:
+            raise ValueError("filename date does not match metadata")
+        if category is not None and (not isinstance(category, str) or not category.strip()):
+            raise ValueError("invalid category")
+        if category and allowed_categories is not None and category.strip() not in allowed_categories:
+            raise ValueError("unknown category")
         if draft or published > (today or date.today()):
             return None
-        return Article(slug, title.strip(), published, summary.strip(), [tag.strip() for tag in tags], body, article_format)
+        return Article(slug, title.strip(), published, summary.strip(), [tag.strip() for tag in tags], body, article_format, category.strip() if category else None, flat)
     except FileNotFoundError:
         return None
     except (OSError, UnicodeError, ValueError, yaml.YAMLError) as exc:
@@ -132,7 +158,7 @@ def read_article(root: Path, slug: str, today: date | None = None, *, include_bo
         return None
 
 
-def list_articles(root: Path, *, today: date | None = None) -> list[Article]:
+def list_articles(root: Path, *, today: date | None = None, allowed_categories: list[str] | None = None) -> list[Article]:
     try:
         entries = list(root.iterdir())
     except (FileNotFoundError, NotADirectoryError):
@@ -140,24 +166,27 @@ def list_articles(root: Path, *, today: date | None = None) -> list[Article]:
     except OSError as exc:
         LOG.warning("Cannot read article directory: %s", exc)
         return []
+    slugs = {match.group(2) if match else entry.name for entry in entries if (match := FLAT_NAME.fullmatch(entry.name)) or entry.is_dir()}
     articles = []
-    for entry in entries:
-        article = read_article(root, entry.name, today=today, include_body=False)
+    for slug in slugs:
+        article = read_article(root, slug, today=today, include_body=False, allowed_categories=allowed_categories)
         if article is not None:
             articles.append(article)
     return sorted(articles, key=lambda article: (-article.date.toordinal(), article.slug))
 
 
-def article_asset_path(root: Path, slug: str, name: str) -> Path | None:
-    article = read_article(root, slug, include_body=False)
+def article_asset_path(root: Path, slug: str, name: str, *, allowed_categories: list[str] | None = None) -> Path | None:
+    article = read_article(root, slug, include_body=False, allowed_categories=allowed_categories)
     if article is None:
         return None
     parts = name.split("/")
     if not parts or any(not part or part in (".", "..") or "\\" in part or ":" in part or part.startswith(".") for part in parts):
         return None
-    folder = root / slug
+    folder = root / "assets" / slug if article.flat else root / slug
     path = folder
     try:
+        if folder.is_symlink() or (article.flat and (root / "assets").is_symlink()):
+            return None
         for part in parts:
             path = path / part
             if path.is_symlink():

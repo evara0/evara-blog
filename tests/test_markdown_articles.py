@@ -83,6 +83,40 @@ class ArticleTests(unittest.TestCase):
         script = self.client.get("/static/blog-fragments.js")
         self.assertEqual(script.status_code, 200)
 
+    def test_flat_articles_category_assets_and_legacy_urls(self):
+        self.categories.write_text(json.dumps({"categories": ["Python", "其他"], "default": "其他", "articles": {}}, ensure_ascii=False), encoding="utf-8")
+        (self.root / '2020-01-02-flat.md').write_text('---\ntitle: 平铺文章\ndate: 2020-01-02\nsummary: 摘要\ntags: [Python]\ncategory: Python\n---\n![图片](pic.png)', encoding='utf-8')
+        asset = self.root / 'assets' / 'flat' / 'pic.png'
+        asset.parent.mkdir(parents=True)
+        asset.write_bytes(b'png')
+        listing = self.client.get('/blog', params={'category': 'Python'}).text
+        self.assertIn('href="/blog/flat"', listing)
+        self.assertIn('/blog/flat/assets/pic.png', self.client.get('/blog/flat').text)
+        self.assertEqual(self.client.get('/blog/flat/assets/pic.png').content, b'png')
+        (self.root / '2020-01-03-wrong.md').write_text('---\ntitle: 错\ndate: 2020-01-02\nsummary: 摘要\ntags: []\n---\n正文', encoding='utf-8')
+        self.assertEqual(self.client.get('/blog/wrong').status_code, 404)
+        (self.root / '2020-01-02-bad.md').write_text('---\ntitle: 错\ndate: 2020-01-02\nsummary: 摘要\ntags: []\ncategory: 不存在\n---\n正文', encoding='utf-8')
+        self.assertEqual(self.client.get('/blog/bad').status_code, 404)
+        (self.root / '2021-01-02-flat.html').write_text('x', encoding='utf-8')
+        self.assertEqual(self.client.get('/blog/flat').status_code, 404)
+
+    def test_copy_migration_preserves_source_html_and_assets(self):
+        from scripts.migrate_flat_articles import migrate
+        folder = self.write('legacy', body='![图片](pic.png)')
+        (folder / 'pic.png').write_bytes(b'image')
+        self.write_html('html-post')
+        dest = self.root.parent / (self.root.name + '-flat')
+        self.addCleanup(lambda: __import__('shutil').rmtree(dest, ignore_errors=True))
+        self.assertEqual(migrate(self.root, dest, self.categories), 2)
+        self.assertTrue((folder / 'index.md').exists())
+        self.assertEqual((dest / 'assets' / 'legacy' / 'pic.png').read_bytes(), b'image')
+        with patch('app.main.MARKDOWN_ARTICLES_DIR', dest):
+            self.assertEqual(self.client.get('/blog/legacy/assets/pic.png').content, b'image')
+            self.assertIn('<!doctype html>', self.client.get('/blog/html-post/assets/index.html').text)
+            self.assertEqual(self.client.get('/blog/html-post').status_code, 200)
+        with self.assertRaises(ValueError):
+            migrate(self.root, dest, self.categories)
+
     def test_blog_combines_filters_and_keeps_published_options(self):
         self.write("python", "title: Python 入门\ndate: 2020-01-01\nsummary: 编程指南\ntags: [Python, 基础]\n")
         self.write("other", "title: 数据工程\ndate: 2021-02-01\nsummary: Python 数据\ntags: [数据]\n")
