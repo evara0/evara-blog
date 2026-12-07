@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -180,11 +181,16 @@ def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest") -> HT
                 and (not year or year == str(article.date.year))]
     if sort == "oldest":
         articles.sort(key=lambda article: (article.date, article.slug))
+    def filter_url(**changes: str) -> str:
+        values = {"q": q, "tag": tag, "year": year, "sort": sort if sort != "newest" else ""}
+        values.update(changes)
+        query = urlencode({key: value for key, value in values.items() if value})
+        return "/blog" + (f"?{query}" if query else "")
     return render_page(
         "blog.html",
         directory=TEMPLATES_DIR,
         MARKDOWN_ARTICLES=templates.get_template("_blog_directory.html").render(
-            articles=articles, all_articles=all_articles, q=q, tag=tag, year=year, sort=sort,
+            articles=articles, all_articles=all_articles, q=q, tag=tag, year=year, sort=sort, filter_url=filter_url,
             tags=sorted({t for article in all_articles for t in article.tags}, key=str.casefold),
             years=sorted({article.date.year for article in all_articles}, reverse=True),
         ),
