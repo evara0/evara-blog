@@ -2,28 +2,30 @@
   <label class="visually-hidden" for="blog-query">搜索标题、摘要或标签</label>
   <input id="blog-query" name="q" type="search" value="{{ q }}" placeholder="搜索标题、摘要或标签">
   <input type="hidden" name="tag" value="{{ tag }}">
+  <input type="hidden" name="category" value="{{ category }}">
+  <label class="visually-hidden" for="blog-year">年份</label>
+  <select id="blog-year" name="year">
+    <option value="">全部年份</option>
+    {% for option in years %}<option value="{{ option }}" {% if year == option|string %}selected{% endif %}>{{ option }} 年</option>{% endfor %}
+  </select>
   <button type="submit">搜索</button>
 </form>
+<noscript><div class="fallback-options">年份：<a href="{{ filter_url(year='') }}">全部年份</a>{% for option in years %} <a href="{{ filter_url(year=option|string) }}">{{ option }}</a>{% endfor %}</div></noscript>
 <div class="blog-directory">
   <aside class="blog-filters" aria-label="文章筛选">
-    <div class="topic-filters" aria-label="主题标签">
-      <h2>主题标签</h2>
-      <a href="{{ filter_url(tag='') }}"{% if not tag %} aria-current="true"{% endif %}>全部</a>
-      {% for option in tags %}<a href="{{ filter_url(tag=option) }}"{% if tag == option %} aria-current="true"{% endif %}>{{ option }}</a>{% endfor %}
+    <div class="topic-filters" aria-label="文章大类">
+      <h2>文章大类</h2>
+      <a href="{{ filter_url(category='') }}"{% if not category %} aria-current="true"{% endif %}>全部</a>
+      {% for option in categories %}<a href="{{ filter_url(category=option) }}"{% if category == option %} aria-current="true"{% endif %}>{{ option }}</a>{% endfor %}
     </div>
-    <label class="filter-heading" for="blog-year">年份</label>
-    <select form="blog-filters" id="blog-year" name="year">
-      <option value="">全部年份</option>
-      {% for option in years %}<option value="{{ option }}" {% if year == option|string %}selected{% endif %}>{{ option }} 年</option>{% endfor %}
-    </select>
-    <noscript><div class="fallback-options">年份：<a href="{{ filter_url(year='') }}">全部年份</a>{% for option in years %} <a href="{{ filter_url(year=option|string) }}">{{ option }}</a>{% endfor %}</div></noscript>
-    {% if q or tag or year %}<a class="clear-filters" href="/blog">清除筛选</a>{% endif %}
+    {% if q or tag or category or year %}<a class="clear-filters" href="/blog">清除筛选</a>{% endif %}
   </aside>
   <section class="blog-results" aria-labelledby="blog-results-title">
     <div class="results-heading"><h2 id="blog-results-title">全部文章</h2>
       <div class="active-filters" aria-label="当前筛选">
         {% if q %}<a href="{{ filter_url(q='') }}" aria-label="移除关键词 {{ q }}">{{ q }} <span aria-hidden="true">×</span></a>{% endif %}
         {% if tag %}<a href="{{ filter_url(tag='') }}" aria-label="移除标签 {{ tag }}">{{ tag }} <span aria-hidden="true">×</span></a>{% endif %}
+        {% if category %}<a href="{{ filter_url(category='') }}" aria-label="移除大类 {{ category }}">{{ category }} <span aria-hidden="true">×</span></a>{% endif %}
         {% if year %}<a href="{{ filter_url(year='') }}" aria-label="移除年份 {{ year }}">{{ year }} 年 <span aria-hidden="true">×</span></a>{% endif %}
       </div>
       <span class="result-count">共 {{ articles|length }} 篇文章</span>

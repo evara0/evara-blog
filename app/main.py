@@ -18,6 +18,7 @@ from markupsafe import Markup
 
 from app.analytics_web import AnalyticsRoute, analytics_event, analytics_lifespan, media_source_id
 from app.article_scripts import approved_script_hashes
+from app.blog_categories import load_categories
 from app.articles import load_articles, render_article, render_directory
 from app.markdown_articles import (
     ASSET_TYPES,
@@ -44,6 +45,7 @@ FOOTPRINTS_FILE = RESOURCES_DIR / "footprints" / "visits.json"
 CAROUSEL_DIR = RESOURCES_DIR / "carousel"
 ARTICLES_FILE = CAROUSEL_DIR / "catalog.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
+BLOG_CATEGORIES_FILE = RESOURCES_DIR / "blog-categories.json"
 MEDIA_DIR = RESOURCES_DIR / "media"
 TEMPLATES_DIR = STATIC_DIR.parent / "templates"
 templates = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=select_autoescape(["html"]))
@@ -170,19 +172,21 @@ def projects() -> HTMLResponse:
 
 
 @app.get("/blog", include_in_schema=False)
-def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest") -> HTMLResponse:
+def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest", category: str = "") -> HTMLResponse:
     all_articles = list_articles(MARKDOWN_ARTICLES_DIR)
-    q, tag, year = q.strip(), tag.strip(), year.strip()
+    categories, default_category, assignments = load_categories(BLOG_CATEGORIES_FILE)
+    q, tag, year, category = q.strip(), tag.strip(), year.strip(), category.strip()
     sort = sort if sort in {"newest", "oldest"} else "newest"
     needle = q.casefold()
     articles = [article for article in all_articles
                 if (not needle or any(needle in value.casefold() for value in [article.title, article.summary, *article.tags]))
                 and (not tag or tag in article.tags)
+                and (not category or assignments.get(article.slug, default_category) == category)
                 and (not year or year == str(article.date.year))]
     if sort == "oldest":
         articles.sort(key=lambda article: (article.date, article.slug))
     def filter_url(**changes: str) -> str:
-        values = {"q": q, "tag": tag, "year": year, "sort": sort if sort != "newest" else ""}
+        values = {"q": q, "tag": tag, "category": category, "year": year, "sort": sort if sort != "newest" else ""}
         values.update(changes)
         query = urlencode({key: value for key, value in values.items() if value})
         return "/blog" + (f"?{query}" if query else "")
@@ -190,8 +194,8 @@ def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest") -> HT
         "blog.html",
         directory=TEMPLATES_DIR,
         MARKDOWN_ARTICLES=templates.get_template("_blog_directory.html").render(
-            articles=articles, all_articles=all_articles, q=q, tag=tag, year=year, sort=sort, filter_url=filter_url,
-            tags=sorted({t for article in all_articles for t in article.tags}, key=str.casefold),
+            articles=articles, all_articles=all_articles, q=q, tag=tag, category=category, year=year, sort=sort, filter_url=filter_url,
+            categories=categories,
             years=sorted({article.date.year for article in all_articles}, reverse=True),
         ),
     )

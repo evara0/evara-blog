@@ -117,6 +117,18 @@ draft: false
 
 `title`、`date`、`summary`、`tags` 必填；标题与摘要为非空字符串，日期为 `YYYY-MM-DD`，标签为字符串列表（可以为空）。`draft` 可省略，默认为 `false`，设为 `true` 时不公开。日期晚于服务器本地当天、元数据无效或文件无法读取的文章不会出现在列表，正文和图片也返回 404；无效条目会在服务日志中提示。相同日期按 slug 排序。保存或新增文件后刷新即可，无需重启。
 
+技术博客左侧的大类及文章归属由 JSON 配置，不需要修改正文。默认配置位于 `app/blog_categories.json`；要维护自己的归属，可将其复制为 `resources/blog-categories.json` 并编辑：
+
+```json
+{
+  "categories": ["AI", "Python", "Skills", "日语", "其他"],
+  "default": "其他",
+  "articles": {"hello-python": "Python", "my-ai-article": "AI"}
+}
+```
+
+`articles` 的键是文章目录 slug，值必须是 `categories` 中的类别；没有指定的文章归入 `default`。同一篇文章属于一个大类，原有 `tags` 仍用于展示和关键词检索。配置保存后刷新生效；本地覆盖文件被 Git 忽略，须随个人内容备份。配置无效时服务记录警告并使用项目默认配置。
+
 正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在同一文章目录或其子目录，使用相对路径。支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。
 
 技术文章与配图默认由 Git 忽略。文章目录链接支持以 slug 为锚点，启用脚本时旧的 `/blog#<slug>` 书签可跳转到独立正文页。

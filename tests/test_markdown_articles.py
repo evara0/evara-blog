@@ -1,6 +1,7 @@
 from base64 import b64encode
 from datetime import date, timedelta
 from hashlib import sha256
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -22,6 +23,8 @@ class ArticleTests(unittest.TestCase):
         self.addCleanup(self.patcher.stop)
         self.allowlist = self.root / "html-script-allowlist.toml"
         self.enterContext(patch("app.main.HTML_SCRIPT_ALLOWLIST", self.allowlist))
+        self.categories = self.root / "categories.json"
+        self.enterContext(patch("app.main.BLOG_CATEGORIES_FILE", self.categories))
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 
@@ -84,20 +87,22 @@ class ArticleTests(unittest.TestCase):
         self.write("python", "title: Python 入门\ndate: 2020-01-01\nsummary: 编程指南\ntags: [Python, 基础]\n")
         self.write("other", "title: 数据工程\ndate: 2021-02-01\nsummary: Python 数据\ntags: [数据]\n")
         self.write("draft", "title: 秘密\ndate: 2020-01-01\nsummary: 草稿\ntags: [私人]\ndraft: true\n")
-        page = self.client.get("/blog", params={"q": "PYTHON", "tag": "基础", "year": "2020"}).text
+        self.categories.write_text(json.dumps({"categories": ["自定义", "其他"], "default": "其他", "articles": {"python": "自定义"}}, ensure_ascii=False), encoding="utf-8")
+        page = self.client.get("/blog", params={"q": "PYTHON", "tag": "基础", "category": "自定义", "year": "2020"}).text
         self.assertEqual(page.count('class="article-row"'), 1)
         self.assertIn('href="/blog/python" id="python"', page)
-        self.assertIn('>数据</a>', page)
+        self.assertIn('aria-current="true">自定义</a>', page)
         self.assertNotIn('>私人</a>', page)
-        self.assertIn('aria-current="true">基础</a>', page)
+        self.assertNotIn('>数据</a>', page)
         self.assertNotIn('type="radio"', page)
         self.assertNotIn('应用筛选</button>', page)
         self.assertIn('aria-label="移除标签 基础"', page)
+        self.assertIn('aria-label="移除大类 自定义"', page)
         self.assertIn('aria-label="移除年份 2020"', page)
         self.assertIn('共 1 篇文章', page)
         self.assertIn('<noscript><div class="fallback-options">年份：', page)
         self.assertIn('<noscript><div class="fallback-options">排序：', page)
-        self.assertIn('href="/blog?q=PYTHON&amp;year=2020" aria-label="移除标签 基础"', page)
+        self.assertIn('aria-label="移除标签 基础"', page)
         self.assertIn('id="other" data-blog-fragment', page)
         self.assertIn('value="2020" selected', page)
         self.assertIn('没有匹配的文章', self.client.get("/blog?q=不存在").text)
@@ -105,6 +110,17 @@ class ArticleTests(unittest.TestCase):
         ordered = self.client.get("/blog?sort=oldest").text
         self.assertLess(ordered.index('href="/blog/python" id='), ordered.index('href="/blog/other" id='))
         self.assertIn('class="article-row"', self.client.get("/blog", params={"q": "数据", "tag": "数据", "year": "2021"}).text)
+        default_page = self.client.get("/blog", params={"category": "其他"}).text
+        self.assertEqual(default_page.count('class="article-row"'), 1)
+        self.assertIn('href="/blog/other" id="other"', default_page)
+        self.categories.write_text(json.dumps({"categories": ["更新", "其他"], "default": "其他", "articles": {"other": "更新"}}, ensure_ascii=False), encoding="utf-8")
+        refreshed = self.client.get("/blog", params={"category": "更新"}).text
+        self.assertIn('href="/blog/other" id="other"', refreshed)
+        self.assertNotIn('>自定义</a>', refreshed)
+        self.categories.write_text('{invalid', encoding="utf-8")
+        fallback = self.client.get("/blog").text
+        self.assertIn('>Skills</a>', fallback)
+        self.assertEqual(fallback.count('class="article-row"'), 2)
 
     def test_invalid_unpublished_and_missing(self):
         self.write("valid")

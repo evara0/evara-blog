@@ -41,6 +41,7 @@ htmlcov/
 !/resources/signatures/.gitkeep
 /resources/signature.txt
 /resources/html-script-allowlist.toml
+/resources/blog-categories.json
 
 dist/
 backups/
