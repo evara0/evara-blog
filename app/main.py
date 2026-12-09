@@ -173,7 +173,7 @@ def projects() -> HTMLResponse:
 
 @app.get("/blog", include_in_schema=False)
 def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest", category: str = "") -> HTMLResponse:
-    categories, default_category, assignments = load_categories(BLOG_CATEGORIES_FILE)
+    categories, default_category = load_categories(BLOG_CATEGORIES_FILE)
     all_articles = list_articles(MARKDOWN_ARTICLES_DIR, allowed_categories=categories)
     q, tag, year, category = q.strip(), tag.strip(), year.strip(), category.strip()
     sort = sort if sort in {"newest", "oldest"} else "newest"
@@ -181,7 +181,7 @@ def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest", categ
     articles = [article for article in all_articles
                 if (not needle or any(needle in value.casefold() for value in [article.title, article.summary, *article.tags]))
                 and (not tag or tag in article.tags)
-                and (not category or (article.category if article.category in categories else assignments.get(article.slug, default_category)) == category)
+                and (not category or (article.category or default_category) == category)
                 and (not year or year == str(article.date.year))]
     if sort == "oldest":
         articles.sort(key=lambda article: (article.date, article.slug))

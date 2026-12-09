@@ -105,9 +105,13 @@ class ArticleTests(unittest.TestCase):
         folder = self.write('legacy', body='![图片](pic.png)')
         (folder / 'pic.png').write_bytes(b'image')
         self.write_html('html-post')
+        config = self.root.parent / (self.root.name + '-categories.json')
+        self.addCleanup(config.unlink, missing_ok=True)
+        config.write_text(json.dumps({'categories': ['Python', '其他'], 'default': '其他', 'articles': {'legacy': 'Python'}}, ensure_ascii=False), encoding='utf-8')
         dest = self.root.parent / (self.root.name + '-flat')
         self.addCleanup(lambda: __import__('shutil').rmtree(dest, ignore_errors=True))
-        self.assertEqual(migrate(self.root, dest, self.categories), 2)
+        self.assertEqual(migrate(self.root, dest, config), 2)
+        self.assertEqual(read_article(dest, 'legacy').category, '其他')
         self.assertTrue((folder / 'index.md').exists())
         self.assertEqual((dest / 'assets' / 'legacy' / 'pic.png').read_bytes(), b'image')
         with patch('app.main.MARKDOWN_ARTICLES_DIR', dest):
@@ -115,13 +119,13 @@ class ArticleTests(unittest.TestCase):
             self.assertIn('<!doctype html>', self.client.get('/blog/html-post/assets/index.html').text)
             self.assertEqual(self.client.get('/blog/html-post').status_code, 200)
         with self.assertRaises(ValueError):
-            migrate(self.root, dest, self.categories)
+            migrate(self.root, dest, config)
 
     def test_blog_combines_filters_and_keeps_published_options(self):
-        self.write("python", "title: Python 入门\ndate: 2020-01-01\nsummary: 编程指南\ntags: [Python, 基础]\n")
+        self.write("python", "title: Python 入门\ndate: 2020-01-01\nsummary: 编程指南\ntags: [Python, 基础]\ncategory: 自定义\n")
         self.write("other", "title: 数据工程\ndate: 2021-02-01\nsummary: Python 数据\ntags: [数据]\n")
         self.write("draft", "title: 秘密\ndate: 2020-01-01\nsummary: 草稿\ntags: [私人]\ndraft: true\n")
-        self.categories.write_text(json.dumps({"categories": ["自定义", "其他"], "default": "其他", "articles": {"python": "自定义"}}, ensure_ascii=False), encoding="utf-8")
+        self.categories.write_text(json.dumps({"categories": ["自定义", "其他"], "default": "其他", "articles": {"python": "其他", "other": "自定义"}}, ensure_ascii=False), encoding="utf-8")
         page = self.client.get("/blog", params={"q": "PYTHON", "tag": "基础", "category": "自定义", "year": "2020"}).text
         self.assertEqual(page.count('class="article-row"'), 1)
         self.assertIn('href="/blog/python" id="python"', page)
@@ -147,10 +151,13 @@ class ArticleTests(unittest.TestCase):
         default_page = self.client.get("/blog", params={"category": "其他"}).text
         self.assertEqual(default_page.count('class="article-row"'), 1)
         self.assertIn('href="/blog/other" id="other"', default_page)
-        self.categories.write_text(json.dumps({"categories": ["更新", "其他"], "default": "其他", "articles": {"other": "更新"}}, ensure_ascii=False), encoding="utf-8")
+        self.write("other", "title: 数据工程\ndate: 2021-02-01\nsummary: Python 数据\ntags: [数据]\ncategory: 更新\n")
+        self.categories.write_text(json.dumps({"categories": ["更新", "其他"], "default": "其他", "articles": {"other": "旧类别"}}, ensure_ascii=False), encoding="utf-8")
         refreshed = self.client.get("/blog", params={"category": "更新"}).text
         self.assertIn('href="/blog/other" id="other"', refreshed)
         self.assertNotIn('>自定义</a>', refreshed)
+        self.write("python", "title: Python 入门\ndate: 2020-01-01\nsummary: 编程指南\ntags: [Python, 基础]\n")
+        self.write("other", "title: 数据工程\ndate: 2021-02-01\nsummary: Python 数据\ntags: [数据]\n")
         self.categories.write_text('{invalid', encoding="utf-8")
         fallback = self.client.get("/blog").text
         self.assertIn('>Skills</a>', fallback)

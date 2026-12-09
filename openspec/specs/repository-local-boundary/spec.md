@@ -6,6 +6,14 @@
 
 ## Requirements
 
+### Requirement: 资源目录与实际内容分离
+
+共享仓库 SHALL 包含资源各类别目录的占位文件和格式示例，实际个人内容 SHALL 默认被 Git 忽略。README SHALL 描述各类别内容和文件格式。
+
+#### Scenario: 新检出与添加内容
+- **WHEN** 使用者检出项目并向资源目录添加实际内容
+- **THEN** 类别目录存在且实际内容不进入普通 Git 添加候选。
+
 ### Requirement: 本地资料默认排除 Git
 
 Git SHALL 忽略部署目录、实际维护卡和技术扫描报告、本机发布及备份辅助脚本和配套测试、openspec-local 目录。已跟踪的本地资料 SHALL 只从索引移除，磁盘原文件 MUST 保留；现有提交历史 MUST 不自动重写。

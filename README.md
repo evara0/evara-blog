@@ -124,12 +124,11 @@ draft: false
 ```json
 {
   "categories": ["AI", "Python", "Skills", "日语", "其他"],
-  "default": "其他",
-  "articles": {"hello-python": "Python", "my-ai-article": "AI"}
+  "default": "其他"
 }
 ```
 
-`category` 优先于 JSON 中的旧 `articles` 映射；均未指定时归入 `default`。类别不在配置中时文章不发布。每篇文章属于一个大类，`tags` 仍用于展示和关键词检索。配置保存后刷新生效；本地覆盖文件被 Git 忽略，须随个人内容备份。
+文章按 front matter 的 `category` 归类；未填写时直接归入 `default`，旧 JSON 的 `articles` 映射不再使用。类别不在配置中时文章不发布。每篇文章属于一个大类，`tags` 仍用于展示和关键词检索。配置保存后刷新生效；本地覆盖文件被 Git 忽略，须随个人内容备份。
 
 正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在 `resources/articles/assets/<slug>/` 或其子目录，正文使用相对路径，例如 `![说明](image.png)`。支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。
 
@@ -169,7 +168,7 @@ category: 其他
 uv run --frozen python -m scripts.migrate_flat_articles E:/evara-blog/resources/articles E:/evara-blog/backups/flat-articles-preview --config E:/evara-blog/resources/blog-categories.json
 ```
 
-脚本不修改源目录，不覆盖已有目标；分类使用已有配置映射或默认类别。核对输出、图片及 HTML 后，须在新代码生效时再切换内容目录，保留原目录作为回退。运行中的旧版代码不能读取平铺文件。
+脚本不修改源目录，不覆盖已有目标；分类使用文章中的 `category` 或配置的默认类别，不读取旧 JSON 文章映射。核对输出、图片及 HTML 后，须在新代码生效时再切换内容目录，保留原目录作为回退。运行中的旧版代码不能读取平铺文件。
 
 ### 授权互动 HTML
 

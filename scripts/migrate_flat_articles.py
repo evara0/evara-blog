@@ -15,7 +15,7 @@ def migrate(source: Path, destination: Path, config: Path) -> int:
     source, destination = source.resolve(), destination.resolve()
     if not source.is_dir() or destination.exists() or destination.is_relative_to(source):
         raise ValueError("source must exist and destination must be a new directory outside source")
-    categories, default, assignments = load_categories(config)
+    categories, default = load_categories(config)
     prepared = []
     for folder in sorted(source.iterdir()):
         if folder.is_symlink():
@@ -40,7 +40,7 @@ def migrate(source: Path, destination: Path, config: Path) -> int:
             published = date.fromisoformat(published)
         if not isinstance(published, date) or isinstance(published, datetime):
             raise ValueError(f"Invalid date: {folder.name}")
-        category = metadata.get('category') or assignments.get(folder.name, default)
+        category = metadata.get('category') or default
         if category not in categories:
             raise ValueError(f"Invalid category: {folder.name}")
         text = path.read_text(encoding='utf-8-sig')

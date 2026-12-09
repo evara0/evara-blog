@@ -8,27 +8,43 @@
 
 ### Requirement: 本地文章与发布条件
 
-系统 SHALL 从 `resources/articles/<slug>/index.md` 的 YAML 元数据或 `index.html` 的文档头读取文章信息。两种格式 SHALL 共用标题、摘要、日期和标签规则。指定日期晚于服务器当天、内容标记为草稿或元数据无效的文章 SHALL 不发布。两种文件同时存在时 SHALL 优先使用 Markdown。保存后刷新 SHALL 生效。
+系统 SHALL 支持 `resources/articles/YYYY-MM-DD-<slug>.md` 和 `.html` 平铺正文，日期前缀 SHALL 与元数据日期一致。Markdown 和 HTML SHALL 支持 YAML front matter 的标题、摘要、日期、标签和类别；类别 SHALL 对应配置的 JSON 大类。旧目录格式 SHALL 兼容读取。指定日期晚于服务器当天、内容标记为草稿或元数据无效的文章 SHALL 不发布。两种文件同时存在时 SHALL 优先使用 Markdown。保存后刷新 SHALL 生效。
 
 #### Scenario: 无效或未发布文章
 - **WHEN** 文章缺少有效元数据、标记为草稿或日期为未来
 - **THEN** 列表不显示该文章，正文及其资源不可访问。
 
 #### Scenario: 发布独立 HTML 文件
-- **WHEN** 维护者保存包含有效标题、日期和摘要的 `index.html`
+- **WHEN** 维护者保存包含有效标题、日期和摘要的 HTML 文件
 - **THEN** 文章和 Markdown 一起参与目录与首页排序，使用同一正文路由。
+
+#### Scenario: 平铺文件和类别
+- **WHEN** 维护者在文章根目录保存带日期前缀和有效类别的正文
+- **THEN** 文章可在原 slug 路由阅读，并按类别筛选。
+
+### Requirement: 安全迁移本地文章
+
+系统 SHALL 提供非破坏式迁移方法，将旧正文转换为带日期前缀的文件，保留类别、文章资源、正文链接和 HTML 脚本授权所需内容，并在冲突时停止而不覆盖已有文件。
+
+#### Scenario: 迁移已有文章
+- **WHEN** 维护者迁移带资源的旧文章
+- **THEN** 可在隔离目标验证新文件和资源，旧正文地址及资源链接继续有效。
 
 ### Requirement: 浏览文章
 
-系统 SHALL 在 `/blog` 按日期倒序显示全部已发布 Markdown 和 HTML 技术文章的标题、摘要、日期及标签，空列表显示空状态。发布日期相同的文章 SHALL 沿用 slug 排序。两篇已公开的迁移文章 SHALL 与源码交付。独立的 `/articles` SHALL 保留文章转盘和原正文地址。
+系统 SHALL 在 `/blog` 按日期倒序显示全部已发布 Markdown 和 HTML 技术文章的标题、摘要、日期及标签，空列表显示空状态。发布日期相同的文章 SHALL 沿用 slug 排序。实际文章 SHALL 不随源码交付。独立的 `/articles` SHALL 保留文章转盘和正文地址。
 
 #### Scenario: 浏览列表
 - **WHEN** 读者打开文章列表
 - **THEN** 可通过真实链接进入各文章的独立正文页。
 
 #### Scenario: 阅读迁移后的文章
-- **WHEN** 读者打开两篇已迁移的公开文章
-- **THEN** 正文保留原标题、摘要和段落，发布日期均为 2026-11-22。
+- **WHEN** 使用者自行提供并发布技术文章
+- **THEN** 读者可按文章链接阅读相应正文。
+
+#### Scenario: 新检出项目
+- **WHEN** 没有本地技术文章
+- **THEN** 列表显示空状态，不包含个人文章。
 
 ### Requirement: 阅读正文
 
