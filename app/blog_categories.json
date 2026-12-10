@@ -1,4 +1,5 @@
 {
   "categories": ["AI", "Python", "Skills", "日语", "其他"],
-  "default": "其他"
+  "default": "其他",
+  "directories": {"ai": "AI", "python": "Python", "skills": "Skills", "japanese": "日语", "other": "其他"}
 }

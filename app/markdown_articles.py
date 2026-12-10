@@ -94,22 +94,28 @@ def _read_markdown_metadata(source: TextIO) -> object:
     raise ValueError("unclosed front matter")
 
 
-def read_article(root: Path, slug: str, today: date | None = None, *, include_body: bool = True, allowed_categories: list[str] | None = None) -> Article | None:
+def read_article(root: Path, slug: str, today: date | None = None, *, include_body: bool = True, allowed_categories: list[str] | None = None, category_directories: dict[str, str] | None = None) -> Article | None:
     if not SLUG.fullmatch(slug):
         return None
     folder = root / slug
     try:
-        candidates = [(entry, FLAT_NAME.fullmatch(entry.name)) for entry in root.iterdir() if entry.is_file() or entry.is_symlink()]
-        candidates = [(entry, match) for entry, match in candidates if match and match.group(2) == slug]
-        dates = {match.group(1) for _, match in candidates}
-        if len(dates) > 1:
+        candidates = [(entry, match, None) for entry in root.iterdir() if (match := FLAT_NAME.fullmatch(entry.name)) and match.group(2) == slug and (entry.is_file() or entry.is_symlink())]
+        for dirname, category in (category_directories or {}).items():
+            directory = root / dirname
+            if directory.is_symlink() or not directory.is_dir() or not directory.resolve().is_relative_to(root.resolve()):
+                continue
+            candidates.extend((entry, match, category) for entry in directory.iterdir() if (match := FLAT_NAME.fullmatch(entry.name)) and match.group(2) == slug and (entry.is_file() or entry.is_symlink()))
+        dates = {match.group(1) for _, match, _ in candidates}
+        locations = {entry.parent for entry, _, _ in candidates}
+        if len(dates) > 1 or len(locations) > 1 or (candidates and (folder / 'index.md').exists()) or (candidates and (folder / 'index.html').exists()):
             LOG.warning("Ambiguous flat article slug %s", slug)
             return None
         flat = bool(candidates)
         if flat:
-            path, match = min(candidates, key=lambda item: item[1].group(3) != "md")
+            path, match, directory_category = min(candidates, key=lambda item: item[1].group(3) != "md")
             prefix_date = match.group(1)
         else:
+            directory_category = None
             markdown = folder / "index.md"
             path = markdown if markdown.exists() or markdown.is_symlink() else folder / "index.html"
             prefix_date = None
@@ -133,7 +139,7 @@ def read_article(root: Path, slug: str, today: date | None = None, *, include_bo
         title, summary, tags = (metadata.get(key) for key in ("title", "summary", "tags"))
         published = metadata.get("date")
         draft = metadata.get("draft", False)
-        category = metadata.get("category")
+        category = directory_category if directory_category is not None else metadata.get("category")
         if not all(isinstance(v, str) and v.strip() for v in (title, summary)):
             raise ValueError("title and summary must be nonempty strings")
         if not isinstance(tags, list) or not all(isinstance(tag, str) and tag.strip() for tag in tags):
@@ -158,7 +164,7 @@ def read_article(root: Path, slug: str, today: date | None = None, *, include_bo
         return None
 
 
-def list_articles(root: Path, *, today: date | None = None, allowed_categories: list[str] | None = None) -> list[Article]:
+def list_articles(root: Path, *, today: date | None = None, allowed_categories: list[str] | None = None, category_directories: dict[str, str] | None = None) -> list[Article]:
     try:
         entries = list(root.iterdir())
     except (FileNotFoundError, NotADirectoryError):
@@ -167,16 +173,20 @@ def list_articles(root: Path, *, today: date | None = None, allowed_categories: 
         LOG.warning("Cannot read article directory: %s", exc)
         return []
     slugs = {match.group(2) if match else entry.name for entry in entries if (match := FLAT_NAME.fullmatch(entry.name)) or entry.is_dir()}
+    for dirname in category_directories or {}:
+        folder = root / dirname
+        if folder.is_dir() and not folder.is_symlink() and folder.resolve().is_relative_to(root.resolve()):
+            slugs.update(match.group(2) for entry in folder.iterdir() if (match := FLAT_NAME.fullmatch(entry.name)))
     articles = []
     for slug in slugs:
-        article = read_article(root, slug, today=today, include_body=False, allowed_categories=allowed_categories)
+        article = read_article(root, slug, today=today, include_body=False, allowed_categories=allowed_categories, category_directories=category_directories)
         if article is not None:
             articles.append(article)
     return sorted(articles, key=lambda article: (-article.date.toordinal(), article.slug))
 
 
-def article_asset_path(root: Path, slug: str, name: str, *, allowed_categories: list[str] | None = None) -> Path | None:
-    article = read_article(root, slug, include_body=False, allowed_categories=allowed_categories)
+def article_asset_path(root: Path, slug: str, name: str, *, allowed_categories: list[str] | None = None, category_directories: dict[str, str] | None = None) -> Path | None:
+    article = read_article(root, slug, include_body=False, allowed_categories=allowed_categories, category_directories=category_directories)
     if article is None:
         return None
     parts = name.split("/")

@@ -100,6 +100,38 @@ class ArticleTests(unittest.TestCase):
         (self.root / '2021-01-02-flat.html').write_text('x', encoding='utf-8')
         self.assertEqual(self.client.get('/blog/flat').status_code, 404)
 
+    def test_category_directories_take_precedence_and_preserve_assets(self):
+        self.categories.write_text(json.dumps({'categories': ['AI', 'Python'], 'default': 'AI', 'directories': {'ai': 'AI', 'python': 'Python'}}), encoding='utf-8')
+        folder = self.root / 'ai'
+        folder.mkdir()
+        article = folder / '2020-01-02-example.md'
+        article.write_text('---\ntitle: 示例\ndate: 2020-01-02\nsummary: 摘要\ntags: []\ncategory: Python\n---\n![图片](pic.png)', encoding='utf-8')
+        asset = self.root / 'assets' / 'example' / 'pic.png'
+        asset.parent.mkdir(parents=True)
+        asset.write_bytes(b'image')
+        self.assertIn('/blog/example', self.client.get('/blog', params={'category': 'AI'}).text)
+        self.assertNotIn('class="article-row"', self.client.get('/blog', params={'category': 'Python'}).text)
+        self.assertEqual(self.client.get('/blog/example/assets/pic.png').content, b'image')
+        other = self.root / 'python'
+        other.mkdir()
+        (other / article.name).write_bytes(article.read_bytes())
+        self.assertEqual(self.client.get('/blog/example').status_code, 404)
+        self.assertEqual(self.client.get('/blog/example/assets/pic.png').status_code, 404)
+
+    def test_category_directory_html_and_unmapped_directory(self):
+        self.categories.write_text(json.dumps({'categories': ['AI'], 'default': 'AI', 'directories': {'ai': 'AI'}}), encoding='utf-8')
+        folder = self.root / 'ai'
+        folder.mkdir()
+        (folder / '2020-01-02-demo.html').write_text('---\ntitle: HTML\ndate: 2020-01-02\nsummary: 摘要\ntags: []\n---\n<!doctype html><p>正文</p>', encoding='utf-8')
+        self.assertEqual(self.client.get('/blog/demo/assets/index.html').status_code, 200)
+        original_is_symlink = Path.is_symlink
+        with patch.object(Path, 'is_symlink', lambda path: path == folder or original_is_symlink(path)):
+            self.assertEqual(self.client.get('/blog/demo').status_code, 404)
+        hidden = self.root / 'unknown'
+        hidden.mkdir()
+        (hidden / '2020-01-02-hidden.md').write_text('---\ntitle: 隐藏\ndate: 2020-01-02\nsummary: 摘要\ntags: []\n---\n正文', encoding='utf-8')
+        self.assertEqual(self.client.get('/blog/hidden').status_code, 404)
+
     def test_copy_migration_preserves_source_html_and_assets(self):
         from scripts.migrate_flat_articles import migrate
         folder = self.write('legacy', body='![图片](pic.png)')

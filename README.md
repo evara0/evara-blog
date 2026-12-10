@@ -36,7 +36,7 @@ resources/
 ├── notes/YYYY-MM-DD.txt        # 正在做便签
 ├── personal/YYYY-MM-DD.txt     # 个人介绍，读取最新日期
 ├── footprints/visits.json      # 个人足迹到访记录
-├── articles/YYYY-MM-DD-<slug>.md  # 技术文章（也支持 .html）
+├── articles/<分类目录>/YYYY-MM-DD-<slug>.md  # 技术文章（也支持 .html）
 ├── articles/assets/<slug>/    # 技术文章的图片和样式
 ├── carousel/catalog.json       # 图文文章目录；配图放在 carousel/covers/
 ├── media/records.json          # 书影音记录，封面放在 media/covers/
@@ -62,7 +62,7 @@ resources/
 | 公共样式与便签交互 | `app/static/style.css`、`app.js` |
 | 栏目与个人页结构 | `app/static/projects.html`、`records.html`、`record-media.html`、`me.html` |
 | 个人介绍与足迹 | `resources/personal/YYYY-MM-DD.txt`、`resources/footprints/visits.json` |
-| 技术文章内容 | `resources/articles/YYYY-MM-DD-<slug>.md` 或 `.html` |
+| 技术文章内容 | `resources/articles/<分类目录>/YYYY-MM-DD-<slug>.md` 或 `.html` |
 | 技术博客模板与排版 | `app/templates/blog.html`、`app/static/technical-blog.css` |
 | 文章页面与样式 | `app/templates/articles.html`、`app/static/articles/` |
 | 保留的旧宇宙页面 | `app/legacy/me.html`；相关资源 `app/static/me.css`、`me.js`、`me-scene.js` |
@@ -100,7 +100,7 @@ resources/
 
 ## 发布 Markdown 技术文章
 
-每篇文章直接放在 `resources/articles/`，文件名使用 `YYYY-MM-DD-<slug>.md`，例如 `2026-01-01-hello-python.md`；日期必须与 front matter 一致，slug 使用小写英文字母、数字和连字符。可复制 `resources/examples/article/index.md` 作为起点。文件使用 UTF-8，开头为 YAML front matter：
+每篇文章放在 `resources/articles/<分类目录>/`，文件名使用 `YYYY-MM-DD-<slug>.md`，例如 `resources/articles/python/2026-01-01-hello-python.md`；日期必须与 front matter 一致，slug 使用小写英文字母、数字和连字符。可复制 `resources/examples/article/index.md` 作为起点。文件使用 UTF-8，开头为 YAML front matter：
 
 ```markdown
 ---
@@ -108,7 +108,6 @@ title: "文章标题"
 date: 2026-01-01
 summary: "文章摘要"
 tags: [Python, 笔记]
-category: Python
 draft: false
 ---
 
@@ -124,11 +123,12 @@ draft: false
 ```json
 {
   "categories": ["AI", "Python", "Skills", "日语", "其他"],
-  "default": "其他"
+  "default": "其他",
+  "directories": {"ai": "AI", "python": "Python", "skills": "Skills", "japanese": "日语", "other": "其他"}
 }
 ```
 
-文章按 front matter 的 `category` 归类；未填写时直接归入 `default`，旧 JSON 的 `articles` 映射不再使用。类别不在配置中时文章不发布。每篇文章属于一个大类，`tags` 仍用于展示和关键词检索。配置保存后刷新生效；本地覆盖文件被 Git 忽略，须随个人内容备份。
+分类目录由 JSON 的 `directories` 映射到类别，默认映射为 `ai` → `AI`、`python` → `Python`、`skills` → `Skills`、`japanese` → `日语`、`other` → `其他`。分类目录中的文章以目录为准，无需填写 `category`，已有字段也不会覆盖目录分类。旧平铺文件仍按 front matter 的 `category` 分类，未填写时归入 `default`。本地自定义配置要自行填写 `directories`，目录名只能使用小写英文、数字和连字符且须与类别一一对应；未映射的目录不读取。跨位置重复 slug 的文章不发布。每篇文章属于一个大类，`tags` 用于展示和关键词检索。配置保存后刷新生效；本地覆盖文件被 Git 忽略，须随个人内容备份。
 
 正文支持 Markdown、表格、代码块和自动标题目录，原始 HTML 不执行。图片放在 `resources/articles/assets/<slug>/` 或其子目录，正文使用相对路径，例如 `![说明](image.png)`。支持 PNG、JPEG、GIF、WebP、AVIF，不开放 SVG、其他文件或目录外路径。正文无需 JavaScript。
 
@@ -136,7 +136,7 @@ draft: false
 
 ## 发布 HTML 技术文章
 
-将完整的 UTF-8 文档保存为 `resources/articles/YYYY-MM-DD-<slug>.html`。文件开头使用与 Markdown 相同的 YAML front matter（含 `title`、`date`、`summary`、`tags`、`category`），其后写完整 HTML 文档：
+将完整的 UTF-8 文档保存为 `resources/articles/<分类目录>/YYYY-MM-DD-<slug>.html`。文件开头使用与 Markdown 相同的 YAML front matter（含 `title`、`date`、`summary`、`tags`），其后写完整 HTML 文档：
 
 ```html
 ---

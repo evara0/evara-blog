@@ -18,7 +18,7 @@ from markupsafe import Markup
 
 from app.analytics_web import AnalyticsRoute, analytics_event, analytics_lifespan, media_source_id
 from app.article_scripts import approved_script_hashes
-from app.blog_categories import load_categories
+from app.blog_categories import load_categories, load_category_directories
 from app.articles import load_articles, render_article, render_directory
 from app.markdown_articles import (
     ASSET_TYPES,
@@ -130,7 +130,7 @@ def home() -> HTMLResponse:
     content = templates.get_template("home.html").render(
         mood_emoji=mood if MOOD_EMOJI_PATTERN.fullmatch(mood) else "",
         signature=signature,
-        articles=list_articles(MARKDOWN_ARTICLES_DIR, today=today, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0])[:2],
+        articles=list_articles(MARKDOWN_ARTICLES_DIR, today=today, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0], category_directories=load_category_directories(BLOG_CATEGORIES_FILE))[:2],
         note=note,
         note_error=note_error,
     )
@@ -174,7 +174,7 @@ def projects() -> HTMLResponse:
 @app.get("/blog", include_in_schema=False)
 def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest", category: str = "") -> HTMLResponse:
     categories, default_category = load_categories(BLOG_CATEGORIES_FILE)
-    all_articles = list_articles(MARKDOWN_ARTICLES_DIR, allowed_categories=categories)
+    all_articles = list_articles(MARKDOWN_ARTICLES_DIR, allowed_categories=categories, category_directories=load_category_directories(BLOG_CATEGORIES_FILE))
     q, tag, year, category = q.strip(), tag.strip(), year.strip(), category.strip()
     sort = sort if sort in {"newest", "oldest"} else "newest"
     needle = q.casefold()
@@ -203,7 +203,7 @@ def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest", categ
 
 @app.get("/blog/{slug}/assets/index.html", include_in_schema=False)
 def html_article_document(slug: str) -> HTMLResponse:
-    article = read_article(MARKDOWN_ARTICLES_DIR, slug, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0])
+    article = read_article(MARKDOWN_ARTICLES_DIR, slug, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0], category_directories=load_category_directories(BLOG_CATEGORIES_FILE))
     if article is None or article.format != "html":
         raise HTTPException(status_code=404, detail="找不到 HTML 正文")
     script_hashes = approved_script_hashes(HTML_SCRIPT_ALLOWLIST, slug, article.body)
@@ -227,7 +227,7 @@ def html_article_document(slug: str) -> HTMLResponse:
 
 @app.get("/blog/{slug}/assets/{name:path}", include_in_schema=False)
 def article_asset(slug: str, name: str) -> FileResponse:
-    path = article_asset_path(MARKDOWN_ARTICLES_DIR, slug, name, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0])
+    path = article_asset_path(MARKDOWN_ARTICLES_DIR, slug, name, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0], category_directories=load_category_directories(BLOG_CATEGORIES_FILE))
     if path is None:
         raise HTTPException(status_code=404, detail="找不到文章资源")
     return FileResponse(path, media_type=ASSET_TYPES[path.suffix.lower()], headers={
@@ -238,7 +238,7 @@ def article_asset(slug: str, name: str) -> FileResponse:
 
 @app.get("/blog/{slug}", include_in_schema=False)
 def markdown_article(slug: str) -> HTMLResponse:
-    article = read_article(MARKDOWN_ARTICLES_DIR, slug, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0])
+    article = read_article(MARKDOWN_ARTICLES_DIR, slug, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0], category_directories=load_category_directories(BLOG_CATEGORIES_FILE))
     if article is None:
         raise HTTPException(status_code=404, detail="找不到这篇技术文章")
     script_hashes = ()
