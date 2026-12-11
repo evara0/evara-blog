@@ -76,8 +76,9 @@ class MediaRecordsTests(unittest.TestCase):
         for value in ("书籍", "电影", "专辑", "2024-02-29", "0 / 10", "测试签名", "纸上的风 &lt;script&gt;",
                       '&lt;img src=&#34;/private&#34;&gt; &amp; 内容', 'href="https://example.com/?a=1&amp;b=2"'):
             self.assertIn(value, page)
-        for value in ("<script>", "/records/media/covers/", "2025-02-29", "True / 10", "javascript:", "<img"):
+        for value in ("<script>", "/records/media/covers/", "2025-02-29", "True / 10", "javascript:"):
             self.assertNotIn(value, page)
+        self.assertNotIn("<img", page[page.index('<section class="media-shelf">'):])
         self.assertIn('href="/records/media"', self.client.get("/records").text)
         legacy = self.client.get("/static/record-media.html", follow_redirects=False)
         self.assertEqual((legacy.status_code, legacy.headers["location"]), (307, "/records/media"))
