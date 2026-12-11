@@ -13,6 +13,18 @@ FIXTURES = Path(__file__).parent / "fixtures" / "articles"
 
 
 class ArticleTests(TestCase):
+    def test_single_article_controls_and_fallback(self):
+        article = json.loads((FIXTURES / "catalog.json").read_text(encoding="utf-8"))[0]
+        with TemporaryDirectory() as folder:
+            catalog = Path(folder) / "catalog.json"
+            catalog.write_text(json.dumps([article], ensure_ascii=False), encoding="utf-8")
+            with patch("app.main.ARTICLES_FILE", catalog), TestClient(app) as client:
+                page = client.get("/articles").text
+                self.assertIn('aria-disabled="true"', page)
+                self.assertIn('aria-label="选择见闻篇目" disabled', page)
+                self.assertIn('class="articles-fallback"', page)
+                self.assertIn(f'/articles/{article["slug"]}', page)
+
     def test_public_default_and_legacy_routes(self):
         with TestClient(app) as client:
             response = client.get("/articles")

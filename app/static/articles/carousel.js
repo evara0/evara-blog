@@ -3,14 +3,37 @@ const carousel = document.querySelector(".articles-carousel");
 if (carousel) {
   const track = carousel.querySelector(".articles-track");
   const cards = [...track.querySelectorAll(".article-card")];
-  const index = [...carousel.querySelectorAll(".articles-index button")];
+  const index = [...carousel.querySelectorAll(".articles-index ol button")];
   const indexList = carousel.querySelector(".articles-index ol");
   const counter = carousel.querySelector(".articles-count");
   const status = carousel.querySelector(".articles-status");
+  const dial = carousel.querySelector(".article-dial");
+  const ruler = carousel.querySelector(".article-ruler input");
+  const directoryToggle = carousel.querySelector(".directory-toggle");
+  const pageCount = carousel.querySelector(".articles-page-count");
   const wide = matchMedia("(min-width: 901px)");
   const previousOffsets = [];
   const total = cards.length;
   let selected = 0;
+
+  const dialLabels = dial.querySelector(".dial-labels");
+  const rulerLabels = carousel.querySelector(".ruler-ends");
+  for (let position = 0; position < total; position += 1) {
+    const number = String(position + 1).padStart(2, "0");
+    if (total <= 12) {
+      const mark = document.createElement("span");
+      const angle = 2 * Math.PI * position / total - Math.PI / 2;
+      mark.textContent = number;
+      mark.style.left = `${50 + 59 * Math.cos(angle)}%`;
+      mark.style.top = `${50 + 59 * Math.sin(angle)}%`;
+      dialLabels.append(mark);
+    }
+    if (total <= 8 || position === 0 || position === total - 1) {
+      const label = document.createElement("span");
+      label.textContent = number;
+      rulerLabels.append(label);
+    }
+  }
 
   function sizeTrack() {
     track.style.setProperty("--active-height", `${cards[selected].offsetHeight}px`);
@@ -48,6 +71,11 @@ if (carousel) {
     resize.observe(cards[selected]);
     sizeTrack();
     counter.textContent = `${String(selected + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+    if (pageCount) pageCount.textContent = counter.textContent;
+    dial.style.setProperty("--dial-angle", `${selected * 360 / total - 90}deg`);
+    dial.setAttribute("aria-valuenow", String(selected + 1));
+    dial.setAttribute("aria-valuetext", cards[selected].querySelector("h2").textContent);
+    ruler.value = String(selected);
     if (readingLinkFocused) cards[selected].querySelector(".article-read").focus({ preventScroll: true });
     if (!announce) return;
 
@@ -66,6 +94,35 @@ if (carousel) {
   index.forEach((button, position) => {
     button.addEventListener("click", () => select(position));
   });
+
+  ruler.addEventListener("input", () => select(Number(ruler.value)));
+  ruler.addEventListener("keydown", (event) => event.stopPropagation());
+  directoryToggle.addEventListener("click", () => {
+    const open = directoryToggle.getAttribute("aria-expanded") !== "true";
+    directoryToggle.setAttribute("aria-expanded", String(open));
+    directoryToggle.textContent = open ? "目录 ⌃" : "目录 ⌄";
+  });
+
+  function selectFromPointer(event) {
+    const rect = dial.getBoundingClientRect();
+    const angle = Math.atan2(event.clientY - rect.top - rect.height / 2, event.clientX - rect.left - rect.width / 2);
+    const turns = ((angle + Math.PI / 2) / (2 * Math.PI) + 1) % 1;
+    select(Math.round(turns * total) % total);
+  }
+  if (total > 1) {
+    dial.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      dial.setPointerCapture(event.pointerId);
+      selectFromPointer(event);
+      event.preventDefault();
+    });
+    dial.addEventListener("pointermove", (event) => {
+      if (dial.hasPointerCapture(event.pointerId)) selectFromPointer(event);
+    });
+    dial.addEventListener("pointerup", (event) => {
+      if (dial.hasPointerCapture(event.pointerId)) dial.releasePointerCapture(event.pointerId);
+    });
+  }
 
   for (const button of carousel.querySelectorAll("[data-step]")) {
     button.addEventListener("click", () => select(selected + Number(button.dataset.step)));

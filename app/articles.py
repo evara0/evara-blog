@@ -71,7 +71,6 @@ def render_directory(articles: list[Article], preview: bool) -> str:
             <p>还没有发布文章。</p>
           </div>"""
 
-    radial = len(articles) <= 8
     index = "\n".join(index_item(article, i, len(articles)) for i, article in enumerate(articles))
     cards = "\n".join(
         f'<article class="article-card" inert>'
@@ -89,17 +88,26 @@ def render_directory(articles: list[Article], preview: bool) -> str:
     controls = """
             <div class="articles-controls" aria-label="转盘控制">
               <button type="button" data-step="-1" aria-label="上一篇">←</button>
+              <span class="articles-page-count" aria-hidden="true"></span>
               <button type="button" data-step="1" aria-label="下一篇">→</button>
             </div>""" if len(articles) > 1 else ""
-    return heading + f"""
+    return f"""
+          {f'<div class="articles-preview">{label}</div>' if preview else ''}
+          <noscript><h1>见闻</h1></noscript>
           <ul class="articles-fallback">{fallback}</ul>
           <section class="articles-carousel" aria-label="见闻转盘" hidden>
-            <div class="articles-index{' is-radial' if radial else ''}">
+            <div class="articles-index">
+              <div class="selector-heading"><h1>见闻</h1><button class="directory-toggle" type="button" aria-expanded="false" aria-controls="articles-directory">目录 ⌄</button></div>
+              <div class="article-dial" role="slider" tabindex="0" aria-label="拖动轮盘选择见闻" aria-valuemin="1" aria-valuemax="{len(articles)}" aria-valuenow="1"{' aria-disabled="true"' if len(articles) == 1 else ''}>
+                <span class="dial-needle"></span><span class="dial-center"></span><span class="dial-knob"></span>
+                <span class="dial-labels" aria-hidden="true"></span>
+              </div>
+              <label class="article-ruler"><input type="range" min="0" max="{len(articles)-1}" value="0" step="1" aria-label="选择见闻篇目"{' disabled' if len(articles) == 1 else ''}><span class="ruler-ends" aria-hidden="true"></span></label>
               <div class="articles-index-hub">
                 <h2>目录</h2>
                 <p class="articles-count" aria-hidden="true"></p>
               </div>
-              <ol>{index}</ol>
+              <ol id="articles-directory">{index}</ol>
             </div>
             <div class="articles-visual">
               <div class="articles-track">{cards}</div>
