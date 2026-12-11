@@ -12,3 +12,14 @@
 
 .title-github:hover { opacity: .7; }
 .title-github:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .title-github:hover img {
+    animation: title-github-spin 500ms ease-out;
+    pointer-events: none;
+  }
+}
+
+@keyframes title-github-spin {
+  to { transform: rotate(1turn); }
+}
