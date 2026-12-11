@@ -22,7 +22,6 @@
           <span>{{ record.rating }} / 10</span>
         </p>
         {% endif %}
-        {% if record.date %}<time class="media-date" datetime="{{ record.date }}">{{ record.date }}</time>{% endif %}
         {% if record.comment or record.review in available_reviews %}
         <div class="media-comment-row">
           {% if record.comment %}<p class="media-comment">{{ record.comment }}</p>{% endif %}
@@ -31,7 +30,11 @@
           {% endif %}
         </div>
         {% endif %}
-        {% if record.source_url %}<a href="{{ record.source_url }}" data-analytics-source="{{ source_ids[record] }}" aria-label="来源（{{ record.title }}）">来源</a>{% endif %}
+        {% if record.date %}<time class="media-date" datetime="{{ record.date }}">{{ record.date }}</time>{% endif %}
+        {% if record.source_url %}
+        {% set source_label = record.source_label %}
+        <a href="{{ record.source_url }}" data-analytics-source="{{ source_ids[record] }}" aria-label="{{ source_label }}（{{ record.title }}）">{{ source_label }}</a>
+        {% endif %}
       </li>
       {% endfor %}
     </ul>

@@ -41,6 +41,12 @@ class MediaRecord:
             return f"/records/media/covers/{quote(self.cover, safe='')}"
         return None
 
+    @property
+    def source_label(self) -> str:
+        if self.source_url and urlsplit(self.source_url).hostname in {"bangumi.tv", "bgm.tv"}:
+            return "Bangumi"
+        return "来源"
+
 
 def _text(value: object) -> str | None:
     if isinstance(value, str) and value.strip() and not re.search(r"[\ud800-\udfff]", value):

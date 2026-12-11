@@ -70,6 +70,9 @@ class MediaRecordsTests(unittest.TestCase):
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertLess(page.index("纸上的风"), page.index("虚构电影"))
         self.assertLess(page.index("虚构电影"), page.index("无题手记"))
+        date_position = page.index('datetime="2024-02-29"')
+        self.assertLess(page.index('class="media-comment"'), date_position)
+        self.assertLess(date_position, page.index('href="https://example.com/?a=1&amp;b=2"'))
         for value in ("书籍", "电影", "专辑", "2024-02-29", "0 / 10", "测试签名", "纸上的风 &lt;script&gt;",
                       '&lt;img src=&#34;/private&#34;&gt; &amp; 内容', 'href="https://example.com/?a=1&amp;b=2"'):
             self.assertIn(value, page)
@@ -83,6 +86,20 @@ class MediaRecordsTests(unittest.TestCase):
         updated = self.client.get("/records/media").text
         self.assertIn("更新后的作品", updated)
         self.assertNotIn("纸上的风", updated)
+
+    def test_source_link_labels_use_the_actual_hostname(self):
+        for url, label in (
+            ("https://bangumi.tv/subject/389156", "Bangumi"),
+            ("https://bgm.tv/subject/389156", "Bangumi"),
+            ("https://bangumi.tv.example.com/subject/389156", "来源"),
+            ("https://example.com/bangumi.tv", "来源"),
+        ):
+            with self.subTest(url=url):
+                self.save([{"title": "动画", "category": "anime", "source_url": url}])
+                response = self.client.get("/records/media")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(f'href="{url}" data-analytics-source="', response.text)
+                self.assertIn(f'aria-label="{label}（动画）">{label}</a>', response.text)
 
     def test_cover_shelves_use_category_order_and_keep_file_order_within_each_shelf(self):
         self.save([
