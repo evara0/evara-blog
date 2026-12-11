@@ -49,3 +49,37 @@ def monthly_notes(directory: Path, year: int, month: int) -> list[dict[str, str]
         for day, path in note_files(directory)
         if day.year == year and day.month == month
     ]
+
+
+PERSONAL_HEADINGS = ("追番", "日语", "扒谱", "音乐", "电影", "阅读", "生活", "心情", "旅行")
+
+
+def categorized_content(content: str) -> dict[str, str]:
+    """Split dated notes by top-level headings without modifying their files."""
+    sections: dict[str, list[str]] = {"technical": [], "personal": []}
+    category = "technical"
+    explicit = False
+    for line in content.splitlines():
+        stripped = line.strip()
+        if stripped in ("[技术]", "[个人]"):
+            category = "technical" if stripped == "[技术]" else "personal"
+            explicit = True
+            continue
+        if not explicit and line == line.lstrip() and stripped:
+            if any(stripped.startswith(word) for word in PERSONAL_HEADINGS):
+                category = "personal"
+            elif re.match(r"^[^：:]{1,40}[：:]", stripped):
+                category = "technical"
+        sections[category].append(line)
+    return {key: "\n".join(lines).strip("\n") for key, lines in sections.items()}
+
+
+def categorized_notes(directory: Path, category: str, today: date | None = None) -> list[dict[str, str]]:
+    result = []
+    for day, path in note_files(directory):
+        if today is not None and day > today:
+            continue
+        content = categorized_content(path.read_text(encoding="utf-8"))[category]
+        if content.strip():
+            result.append({"date": day.isoformat(), "content": content})
+    return result

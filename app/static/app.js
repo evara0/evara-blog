@@ -21,6 +21,27 @@ let pageIndex = 0;
 let turning = false;
 let turnVersion = 0;
 let pageAnimation = null;
+let side = "technical";
+let illustrationIndex = 0;
+const illustrationSets = { technical: ["network", "computer"], personal: ["headphones", "record"] };
+const savedSide = {};
+
+function renderIllustration() {
+  const choices = illustrationSets[side];
+  illustrationIndex = (illustrationIndex + choices.length) % choices.length;
+  document.querySelector("#illustration").src = `/static/now-illustrations/${choices[illustrationIndex]}-engraving.png`;
+  document.querySelector("#illustration-count").textContent = `${String(illustrationIndex + 1).padStart(2, "0")} / ${String(choices.length).padStart(2, "0")}`;
+}
+
+function updateBannerHeight() {
+  const section = document.querySelector(".current-section");
+  document.body.style.setProperty("--top-height", `${section.getBoundingClientRect().bottom + window.scrollY}px`);
+}
+
+document.querySelector("#illustration-prev").addEventListener("click", () => { illustrationIndex -= 1; renderIllustration(); });
+document.querySelector("#illustration-next").addEventListener("click", () => { illustrationIndex += 1; renderIllustration(); });
+window.addEventListener("resize", updateBannerHeight);
+new ResizeObserver(updateBannerHeight).observe(document.querySelector(".current-section"));
 
 function updatePagination() {
   pagination.hidden = monthNotes.length === 0;
@@ -163,8 +184,8 @@ function renderCalendar(notes) {
 }
 
 function renderEntries(notes) {
-  monthNotes = notes;
-  pageIndex = 0;
+  monthNotes = [...notes].reverse();
+  pageIndex = Math.max(0, monthNotes.length - 1);
   entryCount.textContent = String(notes.length).padStart(2, "0");
   updatePagination();
   if (notes.length === 0) {
@@ -188,7 +209,7 @@ async function showMonth(year, month) {
   const request = ++monthRequest;
   try {
     const key = `${year}-${String(month).padStart(2, "0")}`;
-    const data = await getJson(`/api/notes?month=${key}`);
+    const data = await getJson(`/api/notes?month=${key}&category=${side}`);
     if (request !== monthRequest) return false;
     renderCalendar(data.notes);
     renderEntries(data.notes);
@@ -224,7 +245,7 @@ async function initialize() {
   const browserToday = new Date();
   today = `${browserToday.getFullYear()}-${String(browserToday.getMonth() + 1).padStart(2, "0")}-${String(browserToday.getDate()).padStart(2, "0")}`;
   try {
-    const data = await getJson("/api/current");
+    const data = await getJson(`/api/current?category=${side}`);
     today = data.today;
     renderCurrent(data.note);
   } catch {
@@ -234,4 +255,31 @@ async function initialize() {
   await showMonth(year, month);
 }
 
+document.querySelector("#flip-side").addEventListener("click", async () => {
+  savedSide[side] = { year: visibleYear, month: visibleMonth, date: monthNotes[pageIndex]?.date };
+  side = side === "technical" ? "personal" : "technical";
+  document.body.classList.toggle("personal", side === "personal");
+  document.querySelector("#side-label").textContent = side === "technical" ? "技术" : "个人";
+  const button = document.querySelector("#flip-side");
+  const label = side === "technical" ? "翻到个人面" : "翻到技术面";
+  button.textContent = `⟳　${label}`;
+  button.setAttribute("aria-label", label);
+  illustrationIndex = 0;
+  renderIllustration();
+  const archive = document.querySelector(".archive-grid");
+  if (!reducedMotion.matches && archive.animate) archive.animate([{ transform: "rotateY(70deg)", opacity: .3 }, { transform: "rotateY(0)", opacity: 1 }], { duration: 350, easing: "ease-out" });
+  const activeSide = side;
+  try {
+    const data = await getJson(`/api/current?category=${side}`);
+    if (side !== activeSide) return;
+    renderCurrent(data.note);
+  } catch { currentContent.textContent = "读取最新便签失败，请刷新页面重试。"; }
+  const saved = savedSide[side];
+  if (await showMonth(saved?.year || visibleYear, saved?.month || visibleMonth)) {
+    const index = monthNotes.findIndex(note => note.date === saved?.date);
+    if (index >= 0) { pageIndex = index; renderPage(); }
+  }
+});
+
+renderIllustration();
 initialize();

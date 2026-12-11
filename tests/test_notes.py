@@ -8,7 +8,30 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.notes import current_note, monthly_notes, note_files
+from app.notes import categorized_content, current_note, monthly_notes, note_files
+
+
+class CategorizedNotesTests(unittest.TestCase):
+    def test_mixed_and_explicit_sections(self):
+        sections = categorized_content("Blog：\n改页面\n追番：\n看动画\n[技术]\n日语接口\n[个人]\n读书")
+        self.assertIn("Blog：\n改页面", sections["technical"])
+        self.assertIn("日语接口", sections["technical"])
+        self.assertIn("追番：\n看动画", sections["personal"])
+        self.assertIn("读书", sections["personal"])
+        self.assertNotIn("[个人]", sections["personal"])
+
+    def test_category_endpoints_and_legacy(self):
+        with TemporaryDirectory() as directory:
+            notes = Path(directory)
+            (notes / "2026-12-07.txt").write_text("Blog：\n修改页面\n追番：\n完结", encoding="utf-8")
+            with patch("app.main.NOTES_DIR", notes), TestClient(app) as client:
+                original = client.get("/api/notes?month=2026-12").json()["notes"][0]["content"]
+                personal = client.get("/api/notes?month=2026-12&category=personal").json()["notes"][0]["content"]
+                technical = client.get("/api/notes?month=2026-12&category=technical").json()["notes"][0]["content"]
+                self.assertEqual(original, "Blog：\n修改页面\n追番：\n完结")
+                self.assertEqual(personal, "追番：\n完结")
+                self.assertEqual(technical, "Blog：\n修改页面")
+                self.assertEqual(client.get("/api/current?category=unknown").status_code, 422)
 
 
 class PageElements(HTMLParser):

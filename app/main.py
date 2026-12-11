@@ -30,7 +30,7 @@ from app.markdown_articles import (
     render_markdown,
 )
 from app.media_records import group_media_records, load_media_records, published_cover, read_media_review
-from app.notes import current_note, monthly_notes, note_files
+from app.notes import categorized_notes, current_note, monthly_notes, note_files
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -346,17 +346,27 @@ def media_review(slug: str) -> HTMLResponse:
 
 
 @app.get("/api/current")
-def get_current() -> dict:
+def get_current(category: str | None = None) -> dict:
     today = date.today()
+    if category is not None:
+        if category not in ("technical", "personal"):
+            raise HTTPException(status_code=422, detail="invalid category")
+        notes = categorized_notes(NOTES_DIR, category, today)
+        return {"today": today.isoformat(), "note": notes[0] if notes else None}
     return {"today": today.isoformat(), "note": current_note(NOTES_DIR, today)}
 
 
 @app.get("/api/notes")
-def get_notes(month: str = Query(description="Month in YYYY-MM format")) -> dict:
+def get_notes(month: str = Query(description="Month in YYYY-MM format"), category: str | None = None) -> dict:
     match = MONTH_PATTERN.fullmatch(month)
     if match is None:
         raise HTTPException(status_code=422, detail="month must be YYYY-MM")
     year, month_number = int(match.group(1)), int(match.group(2))
     if year < 1:
         raise HTTPException(status_code=422, detail="invalid year")
+    if category is not None:
+        if category not in ("technical", "personal"):
+            raise HTTPException(status_code=422, detail="invalid category")
+        notes = [note for note in categorized_notes(NOTES_DIR, category) if note["date"].startswith(month + "-")]
+        return {"month": month, "notes": notes}
     return {"month": month, "notes": monthly_notes(NOTES_DIR, year, month_number)}

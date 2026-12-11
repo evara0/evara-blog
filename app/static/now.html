@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/static/style.css">
     <script src="/static/app.js" defer></script>
     <link rel="stylesheet" href="/static/curtain-theme.css">
+    <link rel="stylesheet" href="/static/now.css">
 </head>
   <body>
     <div class="shell">
@@ -26,13 +27,13 @@
       </header>
       <main id="main-content">
       <section class="current-section" aria-labelledby="current-heading">
-        <div class="section-heading">
-          <span class="section-index">01 / NOW</span>
-          <h2 id="current-heading">Doing</h2>
+        <div class="note-illustration">
+          <img id="illustration" src="/static/now-illustrations/network-engraving.png" alt="">
+          <div class="illustration-controls"><button id="illustration-prev" type="button" aria-label="上一幅插画">←</button><span id="illustration-count"></span><button id="illustration-next" type="button" aria-label="下一幅插画">→</button></div>
         </div>
         <div class="current-card" aria-live="polite">
           <div class="current-meta">
-            <span class="current-label">最新便签</span>
+            <h1 id="current-heading" class="current-label">最新便签</h1>
             <time id="current-date"></time>
           </div>
           <p id="current-content" class="note-text">正在读取…</p>
@@ -41,9 +42,9 @@
       </section>
 
       <section class="archive-section" aria-labelledby="archive-heading">
-        <div class="section-heading archive-heading">
-          <span class="section-index">02 / ARCHIVE</span>
-          <h2 id="archive-heading">Calendar</h2>
+        <div class="archive-heading">
+          <div><h2 id="archive-heading">便签归档</h2> <span id="side-label" class="side-label">技术</span></div>
+          <button id="flip-side" type="button" aria-label="翻到个人面">⟳　翻到个人面</button>
         </div>
         <div class="archive-grid">
           <div class="calendar-panel">
@@ -56,7 +57,7 @@
               <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
             </div>
             <div id="calendar" class="calendar" role="grid" aria-label="便签日历"></div>
-            <p class="calendar-hint"><span class="hint-mark" aria-hidden="true"></span> 带边框的日期有便签</p>
+            <p class="calendar-hint"><span class="hint-mark" aria-hidden="true"></span> 带标记的日期有便签</p>
           </div>
           <div class="entries-panel">
             <div class="entries-heading">
