@@ -153,9 +153,9 @@ class BlogPageTests(unittest.TestCase):
         with TemporaryDirectory() as directory, patch("app.main.MEDIA_DIR", Path(directory)), patch("app.main.ARTICLES_FILE", Path("tests/fixtures/articles/catalog.json")), patch.dict("os.environ", {"EVARA_ANALYTICS_DB": "off"}), TestClient(app) as client:
             for path, title, active in [
                 ("/", "EVARA'S BLOG", "/"), ("/now", "正在做", "/now"),
-                ("/projects", "个人项目", "/projects"), ("/blog", "技术博客", "/blog"),
+                ("/projects", "个人项目", "/projects"), ("/blog", "文章", "/blog"),
                 ("/records", "记录", None), ("/me", "个人", "/me"),
-                ("/articles", "文章", "/articles"), ("/records/media", "书影音", "/records/media"),
+                ("/articles", "见闻", "/articles"), ("/records/media", "书影音", "/records/media"),
             ]:
                 with self.subTest(path=path):
                     response = client.get(path)

@@ -63,7 +63,7 @@ def cover_image(article: Article) -> str:
 
 def render_directory(articles: list[Article], preview: bool) -> str:
     label = '<p class="articles-preview">本机验收样例</p>' if preview else ""
-    heading = f'<header class="articles-heading"><h1>文章</h1>{label}</header>'
+    heading = f'<header class="articles-heading"><h1>见闻</h1>{label}</header>'
     if not articles:
         return heading + """
           <div class="articles-empty">
@@ -93,7 +93,7 @@ def render_directory(articles: list[Article], preview: bool) -> str:
             </div>""" if len(articles) > 1 else ""
     return heading + f"""
           <ul class="articles-fallback">{fallback}</ul>
-          <section class="articles-carousel" aria-label="文章转盘" hidden>
+          <section class="articles-carousel" aria-label="见闻转盘" hidden>
             <div class="articles-index{' is-radial' if radial else ''}">
               <div class="articles-index-hub">
                 <h2>目录</h2>
@@ -141,7 +141,7 @@ def render_article(article: Article, preview: bool) -> str:
 
     return f"""
           <article class="article-reading">
-            <a class="article-back" href="/articles">← 返回文章目录</a>
+            <a class="article-back" href="/articles">← 返回见闻目录</a>
             <header>{label}<h1>{escape(article.title)}</h1>{byline}<p>{escape(article.summary)}</p></header>
             <figure>{cover_image(article)}</figure>
             <div class="article-prose">{''.join(body)}{source}</div>

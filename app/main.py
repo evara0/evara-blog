@@ -269,7 +269,7 @@ def articles() -> HTMLResponse:
     return render_page(
         "articles.html",
         directory=STATIC_DIR.parent / "templates",
-        ARTICLE_TITLE="文章",
+        ARTICLE_TITLE="见闻",
         ARTICLE_SCRIPT='<script src="/static/articles/carousel.js" defer></script>' if catalog else "",
         ARTICLE_CONTENT=render_directory(catalog, ARTICLES_PREVIEW),
     )
