@@ -4,7 +4,8 @@ body.personal { background:#252f38; color:#f2ede6; }
 body.personal::before { background:#f8ebe8; }
 .shell { position:relative; z-index:1; width:min(100% - 6vw, 1440px); }
 .blog-header { min-height:80px; border-color:currentColor; }
-.site-brand { color:inherit; font-family:Georgia,serif; font-size:clamp(1.5rem,2.2vw,2rem); letter-spacing:.045em; }
+.site-brand-group { font-size:clamp(1.5rem,2.2vw,2rem); }
+.site-brand-group .site-brand { color:inherit; font-family:Georgia,serif; letter-spacing:.045em; }
 .brand-mark { display:none; }
 .site-nav a, .site-nav a[aria-current=page] { color:inherit; background:transparent; border:0; border-radius:0; font-family:'Songti SC',SimSun,serif; font-size:16px; }
 .site-nav a[aria-current=page] { text-decoration:underline; text-underline-offset:.5em; }

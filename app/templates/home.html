@@ -1,8 +1,5 @@
 <header class="hero">
-  <div class="hero-title">
-    <h1>EVARA’S BLOG</h1>
-    <a class="hero-github" href="https://github.com/evara0" aria-label="访问 EVARA 的 GitHub 主页"><img src="/static/vendor/octicons/mark-github-16.svg" alt="" width="20" height="20"></a>
-  </div>
+  <h1 class="hero-title">EVARA’S BLOG{% include "_title_github.html" %}</h1>
   {% if signature %}<div class="home-signature"><blockquote class="paper-note daily">{% if mood_emoji %}<span class="home-mood-emoji">{{ mood_emoji }}</span>{% endif %}<span class="site-signature">{{ signature }}</span></blockquote></div>{% endif %}
 </header>
 <div class="reading-track">

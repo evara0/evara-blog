@@ -111,6 +111,8 @@ def render_page(filename: str, *, directory: Path = STATIC_DIR, **fragments: str
         footer = f'<footer class="site-footer"><p class="site-signature">{escape(signature)}</p></footer>'
     page = (directory / filename).read_text(encoding="utf-8-sig")
     fragments["SITE_FOOTER"] = footer
+    if "<!-- TITLE_GITHUB -->" in page:
+        fragments["TITLE_GITHUB"] = templates.get_template("_title_github.html").render()
     page = re.sub(r"<!-- ([A-Z_]+) -->", lambda match: fragments.get(match[1], match[0]), page)
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 

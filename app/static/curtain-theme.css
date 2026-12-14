@@ -1,3 +1,5 @@
+@import url("/static/title-github.css");
+
 @font-face {
   font-family: "IM Fell English";
   src: url("/static/curtain-home/IMFeENrm28P.ttf") format("truetype");
@@ -16,7 +18,9 @@
 body { color: #29362e; background: radial-gradient(ellipse at 50% 0, #f8f0e2, #e9ddca 75%); }
 h1, h2, h3 { font-family: Georgia, "Songti SC", SimSun, serif; letter-spacing: .01em; }
 .blog-header { border-color: #938174; }
-.site-brand { font-family: "IM Fell English", Georgia, serif; font-weight: 400; font-size: 1.35rem; }
+.site-brand-group { font-size: 1.35rem; white-space: nowrap; }
+.site-brand-group .site-brand { font-family: "IM Fell English", Georgia, serif; font-weight: 400; font-size: inherit; }
+.site-brand-group .site-brand > :last-child { align-self: baseline; }
 .brand-mark { color: #756052; border-color: #a28d7c; background: #dec3c4; font-family: Georgia, serif; }
 .site-nav { flex-wrap: wrap; gap: .45rem 1rem; }
 .site-nav a { padding: .35rem .65rem; background: #ddc4c4; border: 1px solid #ad9290; border-radius: 2px 6px 3px 5px; }

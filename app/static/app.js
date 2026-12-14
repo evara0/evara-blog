@@ -29,7 +29,13 @@ const savedSide = {};
 function renderIllustration() {
   const choices = illustrationSets[side];
   illustrationIndex = (illustrationIndex + choices.length) % choices.length;
-  document.querySelector("#illustration").src = `/static/now-illustrations/${choices[illustrationIndex]}-engraving.png`;
+  const illustration = document.querySelector("#illustration");
+  const base = `/static/now-illustrations/${choices[illustrationIndex]}-engraving`;
+  const srcset = `${base}-320.webp 320w, ${base}-640.webp 640w`;
+  if (illustration.getAttribute("srcset") !== srcset) {
+    illustration.srcset = srcset;
+    illustration.src = `${base}-320.webp`;
+  }
   document.querySelector("#illustration-count").textContent = `${String(illustrationIndex + 1).padStart(2, "0")} / ${String(choices.length).padStart(2, "0")}`;
 }
 

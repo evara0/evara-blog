@@ -47,7 +47,7 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .scenery > div {
   position: absolute;
   inset: 0;
-  background: url("conservatory.webp") center top / cover no-repeat;
+  background: url("conservatory-wide.webp") center top / cover no-repeat;
 }
 
 .scenery-left, .scenery-garden-left {
@@ -327,7 +327,10 @@ h1 {
     --nav-dock: max(3.25rem, 8svh);
     --reading-dock: calc(var(--nav-dock) + 3.05rem);
   }
-  .scenery > div { background-size: auto 100%; }
+  .scenery > div {
+    background-image: url("conservatory-narrow.webp");
+    background-size: auto 100%;
+  }
   .scenery :is(.scenery-left, .scenery-garden-left) { background-position: left top; }
   .scenery :is(.scenery-right, .scenery-garden-right) { background-position: right top; }
   .scenery-left, .scenery-garden-left { --side-mask: linear-gradient(to right, #000 0 7%, transparent 27%); }
