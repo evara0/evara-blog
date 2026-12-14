@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -47,6 +47,7 @@ ARTICLES_FILE = CAROUSEL_DIR / "catalog.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
 BLOG_CATEGORIES_FILE = RESOURCES_DIR / "blog-categories.json"
 MEDIA_DIR = RESOURCES_DIR / "media"
+PROJECT_CARDS_FILE = STATIC_DIR.parent / "project_cards.json"
 TEMPLATES_DIR = STATIC_DIR.parent / "templates"
 templates = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=select_autoescape(["html"]))
 ARTICLES_PREVIEW = False
@@ -170,7 +171,32 @@ def footprints() -> JSONResponse:
 
 @app.get("/projects", include_in_schema=False)
 def projects() -> HTMLResponse:
-    return render_page("projects.html")
+    try:
+        configured = json.loads(read_text_or_empty(PROJECT_CARDS_FILE))
+    except json.JSONDecodeError:
+        configured = []
+    if not isinstance(configured, list):
+        configured = []
+    cards = []
+    for item in configured:
+        if not isinstance(item, dict):
+            continue
+        title, description, url = (item.get(key) for key in ("title", "description", "url"))
+        if not all(isinstance(value, str) and value.strip() for value in (title, description, url)):
+            continue
+        url = url.strip()
+        try:
+            destination = urlsplit(url)
+        except ValueError:
+            continue
+        if destination.scheme not in {"http", "https"} or not destination.hostname:
+            continue
+        cover = item.get("cover")
+        if cover not in ("loop", "cards", "journal"):
+            cover = "loop"
+        cards.append({"title": title.strip(), "description": description.strip(), "url": url, "cover": cover})
+    content = templates.get_template("_external_project_cards.html").render(cards=cards)
+    return render_page("projects.html", PROJECT_CARDS=content)
 
 
 @app.get("/blog", include_in_schema=False)

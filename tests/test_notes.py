@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -216,26 +217,65 @@ class BlogPageTests(unittest.TestCase):
             self.assertIn("sc", province_ids)
             self.assertTrue(all(city["province"] in province_ids for city in map_config["cities"]))
 
-    def test_project_gallery_uses_real_site_examples_and_local_posters(self):
+    def test_project_gallery_displays_only_configured_projects_in_order(self):
         with TestClient(app) as client:
-            page = client.get("/projects").text
-            self.assertNotIn("以博客现有栏目为示例", page)
+            response = client.get("/projects")
+            self.assertEqual(response.status_code, 200)
             links = [
-                link["href"] for link in PageElements(page).links
-                if "project-link" in link.get("class", "").split()
+                link["href"] for link in PageElements(response.text).links
+                if {"project-link", "project-direct-link"}.intersection(link.get("class", "").split())
             ]
-            self.assertEqual(links, ["/", "/now", "/me#footprints-heading", "/records"])
-            for link in links:
-                response = client.get(link)
-                self.assertEqual(response.status_code, 200, link)
-                if "#" in link:
-                    self.assertIn(f'id="{link.split("#", 1)[1]}"', response.text)
-            for asset in ("home", "now", "footprints", "records"):
-                url = f"/static/projects/{asset}.webp"
-                self.assertIn(f'src="{url}"', page)
-                poster = client.get(url)
-                self.assertEqual(poster.status_code, 200, url)
-                self.assertEqual(poster.headers["content-type"], "image/webp")
+            self.assertEqual(
+                links,
+                [
+                    "https://github.com/evara0/loopwright",
+                    "https://github.com/evara0/selflore",
+                    "https://github.com/evara0/evara-blog",
+                ],
+            )
+            self.assertNotIn("暂无项目", response.text)
+            for cover in ("loop", "cards", "journal"):
+                self.assertIn(f'class="project-card project-card--{cover}"', response.text)
+
+    def test_external_project_cards_are_loaded_in_config_order(self):
+        with TemporaryDirectory() as directory:
+            config = Path(directory) / "project_cards.json"
+            config.write_text(json.dumps([
+                {"title": "<em>First</em>", "description": "<script>sample</script>", "url": "https://example.com/first?q=one&view=full", "cover": "unknown"},
+                {"title": "Bad link", "description": "Hidden", "url": "javascript:alert(1)"},
+                {"title": "Missing description", "url": "https://example.com/missing"},
+                {"title": "Second", "description": "Second project", "url": "https://example.com/second"},
+            ]), encoding="utf-8")
+            with patch("app.main.PROJECT_CARDS_FILE", config), TestClient(app) as client:
+                page = client.get("/projects").text
+                links = [
+                    link["href"] for link in PageElements(page).links
+                    if {"project-link", "project-direct-link"}.intersection(link.get("class", "").split())
+                ]
+                self.assertEqual(links, [
+                    "https://example.com/first?q=one&view=full", "https://example.com/second",
+                ])
+                self.assertIn("&lt;em&gt;First&lt;/em&gt;", page)
+                self.assertIn("&lt;script&gt;sample&lt;/script&gt;", page)
+                self.assertNotIn("javascript:alert(1)", page)
+                self.assertEqual(page.count('class="project-card project-card--loop"'), 2)
+
+    def test_missing_empty_or_invalid_project_config_shows_empty_state(self):
+        with TemporaryDirectory() as directory:
+            config = Path(directory) / "project_cards.json"
+            with patch("app.main.PROJECT_CARDS_FILE", config), TestClient(app) as client:
+                for content in (None, "[]", "{", "{}"):
+                    with self.subTest(content=content):
+                        if content is not None:
+                            config.write_text(content, encoding="utf-8")
+                        response = client.get("/projects")
+                        self.assertEqual(response.status_code, 200)
+                        links = [
+                            link["href"] for link in PageElements(response.text).links
+                            if {"project-link", "project-direct-link"}.intersection(link.get("class", "").split())
+                        ]
+                        self.assertEqual(links, [])
+                        self.assertIn("暂无项目", response.text)
 
     def test_home_remains_available_when_notes_cannot_be_read(self):
         with patch("app.main.current_note", side_effect=OSError("notes unavailable")), TestClient(app) as client:

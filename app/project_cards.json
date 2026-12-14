@@ -1,0 +1,20 @@
+[
+  {
+    "title": "Loopwright",
+    "description": "一套可复用的编码 Agent 开发流程，涵盖项目协作、验收与工作树回收。",
+    "url": "https://github.com/evara0/loopwright",
+    "cover": "loop"
+  },
+  {
+    "title": "SelfLore",
+    "description": "个人卡片笔记应用，用来收纳资料、整理知识和观点，并管理备忘与学习清单。",
+    "url": "https://github.com/evara0/selflore",
+    "cover": "cards"
+  },
+  {
+    "title": "Evara Blog",
+    "description": "这个博客的源码。用 FastAPI 构建，呈现技术文章、日常便签和书影音记录。",
+    "url": "https://github.com/evara0/evara-blog",
+    "cover": "journal"
+  }
+]

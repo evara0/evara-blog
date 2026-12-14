@@ -1,0 +1,16 @@
+{% for card in cards %}
+            <li class="project-card project-card--{{ card.cover }}">
+              <a class="project-direct-link" href="{{ card.url }}" aria-label="查看 {{ card.title }} 项目" aria-describedby="external-project-{{ loop.index }}">
+                <div class="project-cover">
+                  <div class="project-poster" aria-hidden="true">
+                    <span class="project-direct-mark"></span>
+                    <span class="project-direct-name">{{ card.title }}</span>
+                  </div>
+                  <p class="project-description" id="external-project-{{ loop.index }}">{{ card.description }}</p>
+                </div>
+                <span class="project-link">{{ card.title }} <span aria-hidden="true">↗</span></span>
+              </a>
+            </li>
+{% else %}
+            <li class="project-empty">暂无项目。</li>
+{% endfor %}

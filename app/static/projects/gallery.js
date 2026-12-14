@@ -1,4 +1,3 @@
-const gallery = document.querySelector(".project-gallery");
 const strip = document.querySelector(".project-strip");
 const controls = document.querySelector(".project-controls");
 const [previous, next] = controls.querySelectorAll("button");
@@ -6,6 +5,7 @@ const cards = strip.querySelectorAll(".project-card");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function updateControls() {
+  controls.hidden = cards.length < 2 || strip.scrollWidth <= strip.clientWidth + 1;
   previous.setAttribute("aria-disabled", strip.scrollLeft <= 1);
   next.setAttribute("aria-disabled", strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1);
 }
@@ -40,35 +40,4 @@ strip.addEventListener("scroll", updateControls, { passive: true });
 strip.addEventListener("wheel", scrollWithWheel, { passive: false });
 new ResizeObserver(updateControls).observe(strip);
 
-for (const poster of strip.querySelectorAll(".project-poster")) {
-  let hovered = false;
-  const setExpanded = expanded => poster.setAttribute("aria-expanded", expanded);
-
-  poster.addEventListener("pointerenter", event => {
-    if (event.pointerType !== "mouse") return;
-    hovered = true;
-    setExpanded(true);
-  });
-  poster.addEventListener("pointerleave", () => {
-    if (!hovered) return;
-    hovered = false;
-    if (!poster.matches(":focus-visible")) setExpanded(false);
-  });
-  poster.addEventListener("focus", () => {
-    if (poster.matches(":focus-visible")) setExpanded(true);
-  });
-  poster.addEventListener("blur", () => {
-    if (!hovered) setExpanded(false);
-  });
-  poster.addEventListener("click", () => {
-    setExpanded(poster.getAttribute("aria-expanded") === "false");
-  });
-  poster.addEventListener("keydown", event => {
-    if (event.key === "Escape") setExpanded(false);
-  });
-  poster.disabled = false;
-}
-
-gallery.setAttribute("data-interactive", "");
-controls.hidden = false;
 updateControls();

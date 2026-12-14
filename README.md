@@ -73,6 +73,10 @@ resources/
 
 静态文件保存后刷新即可，缓存时强制刷新；后端代码更新需要重启或开发模式自动重载。修改导航或站名时同步各页面的导航和标题。
 
+## 配置外部项目卡
+
+编辑 [app/project_cards.json](app/project_cards.json)。每个条目填写 `title`（名称）、`description`（简介）和 `url`（HTTP 或 HTTPS 链接）。页面只展示有效的配置项，按数组顺序排列。没有有效项目时显示「暂无项目」。保存后刷新 `/projects` 即可查看。可选字段 `cover` 用于选择配色和图标。可选值为 `loop`（绿色链环）、`cards`（暖橘色卡片）和 `journal`（靛蓝色刊页）。省略或填入未知值时使用 `loop`。
+
 ## 发布书影音记录
 
 在项目根目录创建 `resources/media/records.json`，填写 UTF-8 JSON 数组。可以复制 [虚构条目示例](resources/examples/media.example.json) 到该位置，再把 [示例封面](resources/examples/media-covers/) 复制到 `resources/media/covers/` 后编辑。作品按类别分行，同行按数组顺序展示，保存后刷新 `/records/media` 即可，无需重启。缺少文件或数组为空时显示空状态，文件打不开、JSON 不完整或必填字段无效时显示读取失败提示。
