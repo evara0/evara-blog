@@ -1,42 +1,46 @@
 const carousel = document.querySelector(".articles-carousel");
 
 if (carousel) {
-  const track = carousel.querySelector(".articles-track");
+  const visual = carousel.querySelector(".articles-visual");
+  const track = visual.querySelector(".articles-track");
   const cards = [...track.querySelectorAll(".article-card")];
   const index = [...carousel.querySelectorAll(".articles-index ol button")];
   const indexList = carousel.querySelector(".articles-index ol");
   const counter = carousel.querySelector(".articles-count");
   const status = carousel.querySelector(".articles-status");
   const dial = carousel.querySelector(".article-dial");
-  const ruler = carousel.querySelector(".article-ruler input");
+  const slider = carousel.querySelector(".article-ruler");
+  const ruler = slider?.querySelector("input");
   const directoryToggle = carousel.querySelector(".directory-toggle");
   const pageCount = carousel.querySelector(".articles-page-count");
   const wide = matchMedia("(min-width: 901px)");
-  const previousOffsets = [];
   const total = cards.length;
   let selected = 0;
 
   const dialLabels = dial.querySelector(".dial-labels");
-  const rulerLabels = carousel.querySelector(".ruler-ends");
+  const rulerLabels = slider?.querySelector(".ruler-ends");
   for (let position = 0; position < total; position += 1) {
     const number = String(position + 1).padStart(2, "0");
     if (total <= 12) {
       const mark = document.createElement("span");
       const angle = 2 * Math.PI * position / total - Math.PI / 2;
+      mark.dataset.position = position;
       mark.textContent = number;
       mark.style.left = `${50 + 59 * Math.cos(angle)}%`;
       mark.style.top = `${50 + 59 * Math.sin(angle)}%`;
       dialLabels.append(mark);
     }
-    if (total <= 8 || position === 0 || position === total - 1) {
+    if (rulerLabels && (total <= 8 || position === 0 || position === total - 1)) {
       const label = document.createElement("span");
+      label.dataset.position = position;
       label.textContent = number;
+      label.style.top = (100 * position / (total - 1)) + "%";
       rulerLabels.append(label);
     }
   }
 
   function sizeTrack() {
-    track.style.setProperty("--active-height", `${cards[selected].offsetHeight}px`);
+    visual.style.setProperty("--track-height", track.offsetHeight + "px");
   }
 
   const resize = new ResizeObserver(sizeTrack);
@@ -45,7 +49,10 @@ if (carousel) {
     const next = (requested + total) % total;
     const direction = Math.sign(requested - selected);
     const readingLinkFocused = cards[selected].contains(document.activeElement);
-    if (next !== selected) resize.unobserve(cards[selected]);
+    if (next !== selected) {
+      resize.unobserve(cards[selected]);
+      track.style.setProperty("--entry-offset", 12 * direction + "px");
+    }
     selected = next;
 
     cards.forEach((card, position) => {
@@ -55,17 +62,11 @@ if (carousel) {
       }
 
       const current = offset === 0;
-      const angle = Math.max(-2, Math.min(2, offset)) * 20;
-      const previousOffset = previousOffsets[position];
-      // A card crossing the unseen side of the orbit re-enters from the other edge.
-      const wraps = previousOffset * offset < 0 && Math.abs(previousOffset - offset) > 1;
-      card.classList.toggle("is-jumping", wraps);
-      card.style.setProperty("--wheel-angle", `${angle}deg`);
-      card.classList.toggle("is-near", Math.abs(offset) === 1);
+      card.classList.toggle("is-before", offset === -1);
+      card.classList.toggle("is-after", offset === 1);
       card.classList.toggle("is-selected", current);
       card.inert = !current;
       index[position].setAttribute("aria-pressed", String(current));
-      previousOffsets[position] = offset;
     });
 
     resize.observe(cards[selected]);
@@ -75,7 +76,14 @@ if (carousel) {
     dial.style.setProperty("--dial-angle", `${selected * 360 / total - 90}deg`);
     dial.setAttribute("aria-valuenow", String(selected + 1));
     dial.setAttribute("aria-valuetext", cards[selected].querySelector("h2").textContent);
-    ruler.value = String(selected);
+    if (ruler) {
+      ruler.value = String(selected);
+      ruler.setAttribute("aria-valuetext", dial.getAttribute("aria-valuetext"));
+      slider.style.setProperty("--ruler-position", (100 * selected / (total - 1)) + "%");
+    }
+    for (const label of carousel.querySelectorAll(".dial-labels [data-position], .ruler-ends [data-position]")) {
+      label.classList.toggle("is-current", Number(label.dataset.position) === selected);
+    }
     if (readingLinkFocused) cards[selected].querySelector(".article-read").focus({ preventScroll: true });
     if (!announce) return;
 
@@ -95,8 +103,30 @@ if (carousel) {
     button.addEventListener("click", () => select(position));
   });
 
-  ruler.addEventListener("input", () => select(Number(ruler.value)));
-  ruler.addEventListener("keydown", (event) => event.stopPropagation());
+  function selectFromRuler(event) {
+    const { top, height } = ruler.getBoundingClientRect();
+    const thumbSize = parseFloat(getComputedStyle(slider).getPropertyValue("--thumb-size"));
+    const fraction = (event.clientY - top - thumbSize / 2) / (height - thumbSize);
+    select(Math.round(Math.max(0, Math.min(1, fraction)) * (total - 1)));
+  }
+
+  ruler?.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    ruler.setPointerCapture(event.pointerId);
+    selectFromRuler(event);
+  });
+  ruler?.addEventListener("pointermove", (event) => {
+    if (ruler.hasPointerCapture(event.pointerId)) selectFromRuler(event);
+  });
+  ruler?.addEventListener("input", () => select(Number(ruler.value)));
+  ruler?.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    select(Math.max(0, Math.min(total - 1, selected + step)));
+  });
   directoryToggle.addEventListener("click", () => {
     const open = directoryToggle.getAttribute("aria-expanded") !== "true";
     directoryToggle.setAttribute("aria-expanded", String(open));
@@ -169,7 +199,7 @@ if (carousel) {
 
     let touch;
     track.addEventListener("pointerdown", (event) => {
-      if (event.pointerType !== "touch" || !event.isPrimary || event.target.closest("a")) return;
+      if (wide.matches || event.pointerType !== "touch" || !event.isPrimary || event.target.closest("a")) return;
 
       touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
       track.setPointerCapture(event.pointerId);
@@ -180,8 +210,8 @@ if (carousel) {
       const horizontal = event.clientX - touch.x;
       const vertical = event.clientY - touch.y;
       touch = undefined;
-      if (Math.abs(horizontal) >= 38 && Math.abs(horizontal) > 1.4 * Math.abs(vertical)) {
-        select(selected + (horizontal < 0 ? 1 : -1));
+      if (Math.abs(vertical) >= 38 && Math.abs(vertical) > 1.4 * Math.abs(horizontal)) {
+        select(selected + (vertical < 0 ? 1 : -1));
       }
     });
     track.addEventListener("lostpointercapture", () => { touch = undefined; });

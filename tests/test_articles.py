@@ -13,6 +13,29 @@ FIXTURES = Path(__file__).parent / "fixtures" / "articles"
 
 
 class ArticleTests(TestCase):
+    def test_source_and_internal_actions_are_conditional(self):
+        article = json.loads((FIXTURES / "catalog.json").read_text(encoding="utf-8"))[0]
+        article["source_url"] = "https://mp.weixin.qq.com/s/example?one=1&two=2"
+        with TemporaryDirectory() as folder:
+            catalog = Path(folder) / "catalog.json"
+            catalog.write_text(json.dumps([article], ensure_ascii=False), encoding="utf-8")
+            with patch("app.main.ARTICLES_FILE", catalog), TestClient(app) as client:
+                listing = client.get("/articles").text
+                reading = client.get(f'/articles/{article["slug"]}').text
+                self.assertIn('class="article-read"', listing)
+                self.assertIn('class="article-source"', listing)
+                self.assertIn('one=1&amp;two=2', listing)
+                self.assertIn('rel="noopener noreferrer"', listing)
+                self.assertIn('公众号原文', listing)
+                self.assertIn('class="article-reading-actions"', reading)
+                article["source_url"] = "https://example.com/original"
+                catalog.write_text(json.dumps([article], ensure_ascii=False), encoding="utf-8")
+                self.assertIn('查看原文', client.get("/articles").text)
+                article.pop("source_url")
+                catalog.write_text(json.dumps([article], ensure_ascii=False), encoding="utf-8")
+                self.assertNotIn('class="article-source"', client.get("/articles").text)
+                self.assertNotIn('class="article-source"', client.get(f'/articles/{article["slug"]}').text)
+
     def test_single_article_controls_and_fallback(self):
         article = json.loads((FIXTURES / "catalog.json").read_text(encoding="utf-8"))[0]
         with TemporaryDirectory() as folder:
@@ -21,7 +44,7 @@ class ArticleTests(TestCase):
             with patch("app.main.ARTICLES_FILE", catalog), TestClient(app) as client:
                 page = client.get("/articles").text
                 self.assertIn('aria-disabled="true"', page)
-                self.assertIn('aria-label="选择见闻篇目" disabled', page)
+                self.assertNotIn('class="article-ruler"', page)
                 self.assertIn('class="articles-fallback"', page)
                 self.assertIn(f'/articles/{article["slug"]}', page)
 
