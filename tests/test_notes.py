@@ -217,26 +217,11 @@ class BlogPageTests(unittest.TestCase):
             self.assertIn("sc", province_ids)
             self.assertTrue(all(city["province"] in province_ids for city in map_config["cities"]))
 
-    def test_project_gallery_displays_only_configured_projects_in_order(self):
-        with TestClient(app) as client:
-            response = client.get("/projects")
-            self.assertEqual(response.status_code, 200)
-            links = [
-                link["href"] for link in PageElements(response.text).links
-                if {"project-link", "project-direct-link"}.intersection(link.get("class", "").split())
-            ]
-            self.assertEqual(
-                links,
-                [
-                    "https://github.com/evara0/loopwright",
-                    "https://github.com/evara0/selflore",
-                    "https://github.com/evara0/evara-blog",
-                ],
-            )
-            self.assertNotIn("暂无项目", response.text)
-            for cover in ("loop", "cards", "journal"):
-                self.assertIn(f'class="project-card project-card--{cover}"', response.text)
-
+    def test_project_gallery_renders_example(self):
+        with patch("app.main.PROJECT_CARDS_FILE", Path("resources/examples/project_cards.example.json")), TestClient(app) as client:
+            page = client.get("/projects").text
+            self.assertIn("https://example.com/project", page)
+            self.assertNotIn("暂无项目", page)
     def test_external_project_cards_are_loaded_in_config_order(self):
         with TemporaryDirectory() as directory:
             config = Path(directory) / "project_cards.json"

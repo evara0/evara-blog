@@ -75,7 +75,7 @@ resources/
 
 ## 配置外部项目卡
 
-编辑 [app/project_cards.json](app/project_cards.json)。每个条目填写 `title`（名称）、`description`（简介）和 `url`（HTTP 或 HTTPS 链接）。页面只展示有效的配置项，按数组顺序排列。没有有效项目时显示「暂无项目」。保存后刷新 `/projects` 即可查看。可选字段 `cover` 用于选择配色和图标。可选值为 `loop`（绿色链环）、`cards`（暖橘色卡片）和 `journal`（靛蓝色刊页）。省略或填入未知值时使用 `loop`。
+将已有的 `app/project_cards.json` 复制到 `resources/project_cards.json`，目标已存在时保留目标文件。新环境可复制 [项目卡示例](resources/examples/project_cards.example.json)。使用 `EVARA_RESOURCES_DIR` 时，文件位于指定资源根目录。实际项目卡配置不纳入 Git，请随站点内容备份。编辑 `resources/project_cards.json`。每个条目填写 `title`（名称）、`description`（简介）和 `url`（HTTP 或 HTTPS 链接）。页面只展示有效的配置项，按数组顺序排列。没有有效项目时显示「暂无项目」。保存后刷新 `/projects` 即可查看。可选字段 `cover` 用于选择配色和图标。可选值为 `loop`（绿色链环）、`cards`（暖橘色卡片）和 `journal`（靛蓝色刊页）。省略或填入未知值时使用 `loop`。
 
 ## 发布书影音记录
 

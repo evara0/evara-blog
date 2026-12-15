@@ -47,7 +47,7 @@ ARTICLES_FILE = CAROUSEL_DIR / "catalog.json"
 MARKDOWN_ARTICLES_DIR = RESOURCES_DIR / "articles"
 BLOG_CATEGORIES_FILE = RESOURCES_DIR / "blog-categories.json"
 MEDIA_DIR = RESOURCES_DIR / "media"
-PROJECT_CARDS_FILE = STATIC_DIR.parent / "project_cards.json"
+PROJECT_CARDS_FILE = RESOURCES_DIR / "project_cards.json"
 TEMPLATES_DIR = STATIC_DIR.parent / "templates"
 templates = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=select_autoescape(["html"]))
 ARTICLES_PREVIEW = False

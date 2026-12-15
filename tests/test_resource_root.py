@@ -18,7 +18,7 @@ class ResourceRootTests(unittest.TestCase):
             "print('|'.join(str(getattr(main, name)) for name in "
             "('RESOURCES_DIR','NOTES_DIR','MOODS_DIR','SIGNATURES_DIR','PERSONAL_DIR',"
             "'FOOTPRINTS_FILE','CAROUSEL_DIR','ARTICLES_FILE','MARKDOWN_ARTICLES_DIR',"
-            "'MEDIA_DIR','HTML_SCRIPT_ALLOWLIST')))"
+            "'MEDIA_DIR','HTML_SCRIPT_ALLOWLIST','PROJECT_CARDS_FILE')))"
         )
         return subprocess.check_output([sys.executable, "-c", code], env=env, text=True).strip().split("|")
 
@@ -27,7 +27,7 @@ class ResourceRootTests(unittest.TestCase):
             root = Path(temporary).resolve()
             paths = self.paths(root)
             expected = ["", "notes", "moods", "signatures", "personal", "footprints/visits.json",
-                        "carousel", "carousel/catalog.json", "articles", "media", "html-script-allowlist.toml"]
+                        "carousel", "carousel/catalog.json", "articles", "media", "html-script-allowlist.toml", "project_cards.json"]
             self.assertEqual([Path(p) for p in paths], [root / p for p in expected])
         self.assertEqual(Path(self.paths(None)[0]), Path(__file__).resolve().parent.parent / "resources")
 

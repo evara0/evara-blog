@@ -62,3 +62,4 @@ release-records/
 
 # Local visit analytics and SQLite sidecar files.
 /.site-data/
+/resources/project_cards.json
