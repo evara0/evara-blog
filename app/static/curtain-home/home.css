@@ -1,16 +1,12 @@
 .site-nav { gap: clamp(.3rem, 1.8vw, 1.8rem); }
 .site-nav a { font-size: clamp(.76rem, 1.25vw, 1.05rem); }
 .site-nav a span { padding-inline: .75em; }
-.paper-note { --sheet-light: #f3e9d6; --sheet-dark: #e9d8c0; }
-.paper-note::before { clip-path: polygon(1% 1%, 19% 2%, 38% .5%, 61% 1.5%, 82% .3%, 99% 1%, 98.7% 22%, 100% 41%, 99% 63%, 99.7% 82%, 98.8% 99%, 78% 98%, 58% 99.5%, 37% 98.5%, 18% 100%, .5% 98%, 1% 78%, 0 59%, 1% 38%, .2% 20%); }
-.paper-note::after { top: -.52rem; right: auto; left: 50%; width: 4.5rem; height: 1.25rem; aspect-ratio: auto; clip-path: polygon(2% 4%, 99% 0, 96% 100%, 0 92%); background: #e0c5aeaa; transform: translateX(-50%) rotate(-3deg); box-shadow: 0 1px 2px #4c3e3820; }
+.daily::before { clip-path: polygon(1% 1%, 19% 2%, 38% .5%, 61% 1.5%, 82% .3%, 99% 1%, 98.7% 22%, 100% 41%, 99% 63%, 99.7% 82%, 98.8% 99%, 78% 98%, 58% 99.5%, 37% 98.5%, 18% 100%, .5% 98%, 1% 78%, 0 59%, 1% 38%, .2% 20%); }
+.daily::after { top: -.52rem; right: auto; left: 50%; width: 4.5rem; height: 1.25rem; aspect-ratio: auto; clip-path: polygon(2% 4%, 99% 0, 96% 100%, 0 92%); background: #e0c5aeaa; transform: translateX(-50%) rotate(-3deg); box-shadow: 0 1px 2px #4c3e3820; }
 .daily { --sheet-light: #f0dfdf; --sheet-dark: #dfc8c9; }
-.note { --sheet-light: #ecebdc; --sheet-dark: #d6dac7; }
-#note-text { background: none; }
 .home-mood-emoji { margin-right: .3em; }
 .home-signature { max-width: min(34rem, 91%); }
 .home-signature .daily { max-width: none; }
-.article-summary { margin: .3rem 0; font-size: .82rem; }
 .article-tags { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; margin: .25rem 0 0; font-size: .75rem; }
 #article-list .article-tags li { display: inline; padding: .05rem .35rem; border: 1px solid #b6a493; }
 @media (max-width: 680px) {
@@ -21,3 +17,58 @@
   .site-nav a:nth-child(n+5)::before { display: none; }
   :root { --reading-dock: calc(var(--nav-dock) + 5rem); }
 }
+
+/* Illustrated frames stretch around real text while retaining their corners. */
+body { overflow-x: clip; }
+.home-signature { width: min(46rem, 95%); max-width: none; }
+.home-signature .daily { margin: 0; padding: 2.4rem 22%; min-height: 6rem; display: block; text-align: center; font-size: clamp(.95rem, 1.5vw, 1.2rem); font-weight: 600; filter: drop-shadow(2px 5px 3px #34201a32); }
+.home-signature .daily::before, .reading .paper-note::before { inset: 0; clip-path: none; mask: none; border-style: solid; box-sizing: border-box; border-radius: 0; box-shadow: none; background: transparent; }
+.home-signature .daily::before { border-width: 1.3rem 8rem; border-image: url('ribbon-art.png') 40 390 fill / 1.3rem 8rem / 0 stretch; }
+/* Exclude the tip of the neighboring bird from the source sheet. */
+.home-signature .daily::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 85% 100%, 85% calc(100% - 5px), 60% calc(100% - 5px), 60% 100%, 0 100%); }
+.home-signature .daily::after, .reading .paper-note::after, .section-heading::before, .note .section-heading::after, .section-heading h2::before { display: none; }
+.reading { width: min(94%, 59rem); align-items: start; gap: 1rem; padding-top: .25rem; }
+.reading .paper-note { background: none; border-radius: 0; filter: drop-shadow(2px 5px 3px #34201a32); }
+.reading .articles { padding: 4.5rem 2.9rem 5rem 5.1rem; }
+.reading .articles::before { border-width: 4.3rem 2.5rem 4.8rem 4.8rem; border-image: url('journal-art.png') 150 90 150 150 fill / 4.3rem 2.5rem 4.8rem 4.8rem / 0 stretch; }
+.reading .note { padding: 9.4rem 4.5rem 5rem 3rem; }
+.reading .note::before { border-width: 7.5rem 4rem 5rem 2.7rem; border-image: url('window-art.png') 200 135 140 85 fill / 7.5rem 4rem 5rem 2.7rem / 0 stretch; }
+/* The source sheet includes a sliver of the ribbon above the window. */
+.reading .note::before { clip-path: polygon(0 0, 65% 0, 65% 10px, 95% 10px, 95% 0, 100% 0, 100% 100%, 0 100%); }
+.section-heading { justify-content: center; border: 0; padding: 0; gap: .5rem; }
+.section-heading h2 { font-size: clamp(1.2rem, 2vw, 1.55rem); letter-spacing: .1em; }
+.section-heading a { margin-left: auto; }
+.article-row { padding-top: .7rem; }
+.article-row + .article-row { margin-top: .65rem; }
+.article-summary { line-height: 1.6; }
+.note time { text-align: center; }
+#note-text { line-height: 2; }
+@media (max-width: 680px) {
+ .home-signature { width: 100%; }
+ .home-signature .daily { min-height: 5rem; padding: 2rem 23%; font-size: .88rem; }
+ .home-signature .daily::before { border-width: 1.1rem 5rem; border-image-width: 1.1rem 5rem; }
+ .reading { width: min(98%, 29rem); gap: .2rem; }
+ .reading .articles { padding: 4rem 2.2rem 4.5rem 4.3rem; }
+ .reading .note { padding: 8.6rem 4rem 4.7rem 2.5rem; }
+ .section-heading h2 { font-size: 1.15rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+ .home-signature .daily { animation: ribbon-arrive .9s ease-out both; }
+ .home-signature .daily::after { display: block; top: 1rem; left: 18%; width: .4rem; height: .6rem; border-radius: 80% 10% 80% 10%; clip-path: none; background: #c78e8d; box-shadow: 15rem -1rem #d7a3a0, 7rem .5rem #d5a7a4; transform: none; animation: petal-fall 2.8s .5s ease-in both; }
+ .reading .articles { transform-origin: left center; animation: book-arrive .9s .2s ease-out both; }
+ .reading .note { animation: window-arrive .9s .4s ease-out both; }
+ .reading .paper-note::before, .home-signature .daily::before { transition: filter .3s ease; }
+ .reading .paper-note:is(:hover,:focus-within)::before, .home-signature .daily:hover::before { filter: brightness(1.04); }
+}
+@keyframes ribbon-arrive { from { transform: translateY(-8px) scaleX(.96); } to { transform: none; } }
+@keyframes petal-fall { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 20% { opacity: .8; } 100% { opacity: 0; translate: 1rem 6rem; rotate: 220deg; } }
+@keyframes book-arrive { from { transform: scaleX(.96); } to { transform: none; } }
+@keyframes window-arrive { from { transform: translateY(14px); } to { transform: none; } }
+
+ .reading .paper-note { min-width: 0; }
+.reading .note::after { display: block; z-index: 1; pointer-events: none; inset: auto 10% 2rem auto; width: 2.2rem; height: 2.2rem; clip-path: none; background: url('butterfly.svg') center / contain no-repeat; transform: rotate(25deg); }
+@media (prefers-reduced-motion: no-preference) { .reading .note::after { animation: butterfly-flight 3s .8s ease-in-out both; } }
+@keyframes butterfly-flight { 0% { opacity: 0; translate: -12rem -9rem; rotate: -40deg; } 15% { opacity: 1; } 45% { translate: -5rem -12rem; rotate: 30deg; } 75% { translate: -2rem -5rem; rotate: -20deg; } 100% { translate: 0; rotate: 0deg; } }
+.home-signature .daily { background: linear-gradient(#f0dfd5,#f0dfd5) center / 58% 60% no-repeat; }
+.reading .articles { background: linear-gradient(#f5e7d2,#f5e7d2) center / 75% 75% no-repeat; }
+.reading .note { background: linear-gradient(#f5e7d2,#f5e7d2) center / 60% 45% no-repeat; }

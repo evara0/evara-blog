@@ -7,7 +7,14 @@
     <section class="paper-note articles" aria-labelledby="articles-heading">
       <header class="section-heading"><h2 id="articles-heading">最新技术文章</h2><a href="/blog">全部文章 ↗</a></header>
       {% if articles %}<ul id="article-list">{% for article in articles %}
-        <li class="article-row"><time datetime="{{ article.date.isoformat() }}">{{ article.date.isoformat() }}</time><div><a href="/blog/{{ article.slug }}">{{ article.title }}</a><p class="article-summary">{{ article.summary }}</p>{% if article.tags %}<ul class="article-tags" aria-label="标签">{% for tag in article.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}</div></li>
+        <li class="article-row">
+          <div class="article-heading">
+            <a href="/blog/{{ article.slug }}">{{ article.title }}</a>
+            <time datetime="{{ article.date.isoformat() }}">{{ article.date.isoformat() }}</time>
+          </div>
+          <p class="article-summary">{{ article.summary }}</p>
+          {% if article.tags %}<ul class="article-tags" aria-label="标签">{% for tag in article.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
+        </li>
       {% endfor %}</ul>{% else %}<p class="empty">暂无技术文章。</p>{% endif %}
     </section>
     <section class="paper-note note" aria-labelledby="now-heading">

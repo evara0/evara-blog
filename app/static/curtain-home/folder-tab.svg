@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 165 33">
+  <defs>
+    <linearGradient id="card" x2="0" y2="1">
+      <stop stop-color="#e1afa1"/>
+      <stop offset="1" stop-color="#c69080"/>
+    </linearGradient>
+    <radialGradient id="brass" cx=".35" cy=".28" r=".7">
+      <stop stop-color="#fff5c1"/>
+      <stop offset=".45" stop-color="#dcb073"/>
+      <stop offset="1" stop-color="#966039"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#card)" d="M0 33V11Q0 0 12 0h113q8 0 13 8l10 15q6 9 17 10Z"/>
+  <path d="M1 32V12Q1 1 12 1h113q8 0 13 8l10 15q5 7 14 8" fill="none" stroke="#90594d"/>
+  <path d="M7 30V12q0-5 6-5h110q6 0 9 5l12 18" fill="none" stroke="#f4d5b8" stroke-dasharray="4 2"/>
+  <g fill="url(#brass)" stroke="#744530">
+    <circle cx="21" cy="20" r="4.2"/>
+    <circle cx="121" cy="20" r="4.2"/>
+  </g>
+  <path d="M33 20h28m20 0h28m-43 0 5-4 5 4-5 4Z" fill="#f4cfac" stroke="#844b40"/>
+</svg>
