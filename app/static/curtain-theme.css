@@ -17,10 +17,15 @@
 }
 body { color: #29362e; background: radial-gradient(ellipse at 50% 0, #f8f0e2, #e9ddca 75%); }
 h1, h2, h3 { font-family: Georgia, "Songti SC", SimSun, serif; letter-spacing: .01em; }
+main .display-title, main .content-page > .section-heading h1, main .page-heading {
+  font: 700 clamp(28px, 3vw, 42px)/1.2 "Microsoft YaHei", "PingFang SC", sans-serif;
+  letter-spacing: .01em;
+}
+.project-gallery, .technical-journal { padding-top: 47px; }
+.page-heading { padding-top: 47px; }
 .blog-header { border-color: #938174; }
-.site-brand-group { font-size: 1.35rem; white-space: nowrap; }
+.site-brand-group { display: flex; align-items: center; font-size: 1.35rem; white-space: nowrap; }
 .site-brand-group .site-brand { font-family: "IM Fell English", Georgia, serif; font-weight: 400; font-size: inherit; }
-.site-brand-group .site-brand > :last-child { align-self: baseline; }
 .brand-mark { color: #756052; border-color: #a28d7c; background: #dec3c4; font-family: Georgia, serif; }
 .site-nav { flex-wrap: wrap; gap: .45rem 1rem; }
 .site-nav a { padding: .35rem .65rem; background: #ddc4c4; border: 1px solid #ad9290; border-radius: 2px 6px 3px 5px; }
@@ -34,3 +39,4 @@ h1, h2, h3 { font-family: Georgia, "Songti SC", SimSun, serif; letter-spacing: .
 .article-row-title, .column-link { color: #536558; }
 .site-footer { border-color: #a18d7f; }
 @media (max-width: 680px) { .site-nav { gap: .35rem; } .site-nav a { padding: .28rem .45rem; } }
+@media (max-width: 720px) { .project-gallery, .technical-journal, .page-heading { padding-top: 36px; } }

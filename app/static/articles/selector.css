@@ -7,7 +7,8 @@
   --muted: #5f655c;
 }
 
-.articles-page { padding-top: 20px; }
+.articles-page { padding-top: 47px; }
+.articles-heading { min-height: 0; padding: 0 0 22px; align-content: start; }
 .articles-preview { text-align: right; }
 
 .articles-carousel {
@@ -25,10 +26,11 @@
   border-right: 1px solid var(--rule);
 }
 
-.selector-heading h1 {
+.selector-heading h1, .articles-heading h1 {
   white-space: nowrap;
   margin: 0;
-  font: 700 clamp(28px, 3vw, 42px)/1.15 var(--serif);
+  font: 700 clamp(28px, 3vw, 42px)/1.2 "Microsoft YaHei", "PingFang SC", sans-serif;
+  letter-spacing: .01em;
 }
 
 .directory-toggle {
@@ -320,11 +322,9 @@
 }
 
 @media (max-width: 900px) {
-  .articles-page { padding-top: 12px; }
   .articles-carousel { grid-template-areas: "index" "visual"; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .articles-index { border: 0; padding: 0; }
   .selector-heading { display: flex; width: 100%; gap: 1rem; justify-content: space-between; align-items: center; }
-  .selector-heading h1 { font-size: 26px; }
   .article-dial, .articles-count { display: none; }
   .articles-visual { --ruler-width: 44px; }
   .articles-track { --peek: clamp(48px, 8svh, 72px); }
@@ -358,6 +358,7 @@
   .ruler-ends span { position: absolute; transform: translateY(-50%); }
   .articles-page-count { display: inline; }
 }
+@media (max-width: 720px) { .articles-page { padding-top: 36px; } }
 
 @media (max-width: 540px) {
   .articles-site:has(.articles-carousel) .site-nav {

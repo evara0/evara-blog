@@ -108,12 +108,11 @@ def render_directory(articles: list[Article], preview: bool) -> str:
                 <span class="ruler-ends" aria-hidden="true"></span>
               </div>""" if len(articles) > 1 else ""
     return f"""
-          {f'<div class="articles-preview">{label}</div>' if preview else ''}
-          <noscript><h1>见闻</h1></noscript>
+          {heading}
           <ul class="articles-fallback">{fallback}</ul>
           <section class="articles-carousel{' is-single' if len(articles) == 1 else ''}" aria-label="见闻转盘" hidden>
             <div class="articles-index">
-              <div class="selector-heading"><h1>见闻</h1><button class="directory-toggle" type="button" aria-expanded="false" aria-controls="articles-directory">目录 ⌄</button></div>
+              <div class="selector-heading"><button class="directory-toggle" type="button" aria-expanded="false" aria-controls="articles-directory">目录 ⌄</button></div>
               <div class="article-dial" role="slider" tabindex="0" aria-label="拖动轮盘选择见闻" aria-valuemin="1" aria-valuemax="{len(articles)}" aria-valuenow="1"{' aria-disabled="true"' if len(articles) == 1 else ''}>
                 <span class="dial-needle"></span><span class="dial-center"></span>
                 <span class="dial-labels" aria-hidden="true"></span>
