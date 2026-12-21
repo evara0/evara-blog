@@ -1,3 +1,5 @@
+<section class="content-page">
+<div class="section-heading"><h1>书影音</h1></div>
 {% if groups is none %}
 <div class="content-panel"><p class="empty-message">暂时无法读取书影音记录，请稍后再试。</p></div>
 {% elif not groups %}
@@ -42,3 +44,5 @@
 </section>
 {% endfor %}
 {% endif %}
+</section>
+{% include "_media_roost.html" %}

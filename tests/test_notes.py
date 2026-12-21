@@ -171,6 +171,7 @@ class BlogPageTests(unittest.TestCase):
             "/now": ["/static/app.js"],
             "/projects": ["/static/projects/gallery.js"],
             "/blog": ["/static/blog-fragments.js", "/static/blog-filters.js"],
+            "/records/media": ["/static/media/roost.js"],
             "/articles": ["/static/articles/carousel.js"],
             "/me": ["/static/vendor/leaflet/leaflet.js", "/static/footprints/footprints.js?v=personal-3"],
         }

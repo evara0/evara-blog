@@ -27,6 +27,19 @@ class MediaRecordsTests(unittest.TestCase):
     def save(self, data):
         self.catalog.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
+    def test_white_tree_and_records_are_server_rendered_without_javascript(self):
+        self.save([{"title": "林中札记", "category": "book", "source_url": "https://example.com/"}])
+        page = self.client.get("/records/media").text
+        self.assertIn('class="media-strip"', page)
+        self.assertIn("<h3>林中札记</h3>", page)
+        self.assertIn('href="https://example.com/" data-analytics-source=', page)
+        self.assertEqual(page.count('id="er-silhouette"'), 1)
+        self.assertIn('<use href="#er-silhouette" fill=', page)
+        self.assertIn('<script src="/static/media/roost.js" defer>', page)
+        self.assertIn('href="/static/media/roost.css"', page)
+        for path in ("/static/media/roost.js", "/static/media/roost.css"):
+            self.assertEqual(self.client.get(path).status_code, 200)
+
     def test_empty_missing_and_invalid_catalog_states(self):
         for data in (None, []):
             with self.subTest(data=data):
@@ -149,6 +162,8 @@ class MediaRecordsTests(unittest.TestCase):
         ):
             self.assertIn(expected, response.text)
         self.assertNotIn("<script>", response.text)
+        self.assertNotIn("/static/media/roost.", response.text)
+        self.assertNotIn("er-silhouette", response.text)
         review.write_text("更新后的评价", encoding="utf-8")
         self.assertIn("更新后的评价", self.client.get(url).text)
 
