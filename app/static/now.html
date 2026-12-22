@@ -28,10 +28,9 @@
       <main id="main-content">
       <h1 id="current-heading" class="page-heading">最新便签</h1>
       <section class="current-section" aria-labelledby="current-heading">
-        <div class="note-illustration">
-          <img id="illustration" src="/static/now-illustrations/network-engraving-320.webp" srcset="/static/now-illustrations/network-engraving-320.webp 320w, /static/now-illustrations/network-engraving-640.webp 640w" sizes="(max-width: 680px) 115px, 320px" fetchpriority="high" alt="">
-          <div class="illustration-controls"><button id="illustration-prev" type="button" aria-label="上一幅插画">←</button><span id="illustration-count"></span><button id="illustration-next" type="button" aria-label="下一幅插画">→</button></div>
-        </div>
+        <button class="note-illustration" type="button" aria-label="预览白花开合">
+          <img class="ghost-flower" src="/static/now-illustrations/ghost-flower.webp" width="320" height="320" fetchpriority="high" alt="" draggable="false">
+        </button>
         <div class="current-card" aria-live="polite">
           <div class="current-meta">
             <time id="current-date"></time>

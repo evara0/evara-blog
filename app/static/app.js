@@ -10,6 +10,11 @@ const previousNote = document.querySelector("#previous-note");
 const nextNote = document.querySelector("#next-note");
 const notePage = document.querySelector("#note-page");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const flower = document.querySelector(".note-illustration");
+flower.addEventListener("click", () => flower.classList.add("previewing"));
+flower.addEventListener("animationend", (event) => {
+  if (event.animationName === "flower-preview") flower.classList.remove("previewing");
+});
 
 let today = "";
 let visibleYear = 0;
@@ -22,30 +27,13 @@ let turning = false;
 let turnVersion = 0;
 let pageAnimation = null;
 let side = "technical";
-let illustrationIndex = 0;
-const illustrationSets = { technical: ["network", "computer"], personal: ["headphones", "record"] };
 const savedSide = {};
-
-function renderIllustration() {
-  const choices = illustrationSets[side];
-  illustrationIndex = (illustrationIndex + choices.length) % choices.length;
-  const illustration = document.querySelector("#illustration");
-  const base = `/static/now-illustrations/${choices[illustrationIndex]}-engraving`;
-  const srcset = `${base}-320.webp 320w, ${base}-640.webp 640w`;
-  if (illustration.getAttribute("srcset") !== srcset) {
-    illustration.srcset = srcset;
-    illustration.src = `${base}-320.webp`;
-  }
-  document.querySelector("#illustration-count").textContent = `${String(illustrationIndex + 1).padStart(2, "0")} / ${String(choices.length).padStart(2, "0")}`;
-}
 
 function updateBannerHeight() {
   const section = document.querySelector(".current-section");
   document.body.style.setProperty("--top-height", `${section.getBoundingClientRect().bottom + window.scrollY}px`);
 }
 
-document.querySelector("#illustration-prev").addEventListener("click", () => { illustrationIndex -= 1; renderIllustration(); });
-document.querySelector("#illustration-next").addEventListener("click", () => { illustrationIndex += 1; renderIllustration(); });
 window.addEventListener("resize", updateBannerHeight);
 new ResizeObserver(updateBannerHeight).observe(document.querySelector(".current-section"));
 
@@ -262,6 +250,7 @@ async function initialize() {
 }
 
 document.querySelector("#flip-side").addEventListener("click", async () => {
+  flower.classList.remove("previewing");
   savedSide[side] = { year: visibleYear, month: visibleMonth, date: monthNotes[pageIndex]?.date };
   side = side === "technical" ? "personal" : "technical";
   document.body.classList.toggle("personal", side === "personal");
@@ -270,8 +259,6 @@ document.querySelector("#flip-side").addEventListener("click", async () => {
   const label = side === "technical" ? "翻到个人面" : "翻到技术面";
   button.textContent = `⟳　${label}`;
   button.setAttribute("aria-label", label);
-  illustrationIndex = 0;
-  renderIllustration();
   const archive = document.querySelector(".archive-grid");
   if (!reducedMotion.matches && archive.animate) archive.animate([{ transform: "rotateY(70deg)", opacity: .3 }, { transform: "rotateY(0)", opacity: 1 }], { duration: 350, easing: "ease-out" });
   const activeSide = side;
@@ -287,5 +274,4 @@ document.querySelector("#flip-side").addEventListener("click", async () => {
   }
 });
 
-renderIllustration();
 initialize();
