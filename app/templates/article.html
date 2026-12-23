@@ -4,10 +4,25 @@
 <link rel="stylesheet" href="/static/article-reader.css">
 <div class="reader-layout" id="reader-top">
   {% if toc %}
-  <button class="reader-toggle" type="button" aria-controls="reader-toc" aria-expanded="false">☷ 目录</button>
+  {% macro book_icon() -%}
+  <svg class="reader-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+    <path d="M12 6.5Q8 3.5 2 5v14q6-1.5 10 1.5Q16 17.5 22 19V5q-6-1.5-10 1.5Zm0 0v14"/>
+    <path d="M17 4.5V12l-1.6-1-1.4 1V5.4" fill="currentColor" stroke="none"/>
+  </svg>
+  {%- endmacro %}
+  <button class="reader-toggle" type="button" aria-controls="reader-toc" aria-expanded="false">
+    {{ book_icon() }}<span>目录</span>
+  </button>
   <div class="reader-overlay" hidden></div>
   <nav class="article-toc reader-toc" id="reader-toc" aria-label="文章目录">
-    <div class="reader-toc-title">☷ 文章目录 <button class="reader-close" type="button" aria-label="关闭目录">×</button></div>
+    <div class="reader-toc-title">
+      {{ book_icon() }}文章目录
+      <button class="reader-close" type="button" aria-label="关闭目录">
+        <svg class="reader-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+          <path d="M6 6l12 12M6 18 18 6"/>
+        </svg>
+      </button>
+    </div>
     <ol>{% for item in toc %}<li class="toc-level-{{ item.level }}"><a href="{% if article.format == 'html' %}{{ '/blog/' ~ article.slug ~ '/assets/index.html?reader=true#' }}{% else %}#{% endif %}{{ item.id }}"{% if article.format == 'html' %} target="article-document"{% endif %}>{{ item.label }}</a></li>{% endfor %}</ol>
   </nav>
   {% endif %}
@@ -23,6 +38,10 @@
     {% else %}<div class="article-body">{{ content }}</div>{% endif %}
   </article>
 </div>
-<a class="reader-top" href="#reader-top" aria-label="回到顶部" title="回到顶部">↑</a>
+<a class="reader-top" href="#reader-top" aria-label="回到顶部" title="回到顶部">
+  <svg class="reader-icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
+    <path d="M5 4h14M12 21V8m-6 6 6-6 6 6"/>
+  </svg>
+</a>
 <script src="/static/article-reader.js" defer></script>
 {% endblock %}
