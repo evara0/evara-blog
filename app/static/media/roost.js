@@ -315,6 +315,12 @@
     const contactShadow = node("g", shade, { fill: "#342d3a" });
     const cast = [path(contactShadow, ""), path(contactShadow, "")];
     node("ellipse", contactShadow, { cx: 0, cy: 0, rx: 9.5, ry: 3 });
+    const imprint = node("g", group, { opacity: 0 });
+    const blur = path(imprint, "", { fill: "#394c60", opacity: 0.46, filter: "url(#er-penumbra)" });
+    const ink = path(imprint, "", { fill: "url(#er-wing-ink)", opacity: 0.79 });
+    const edge = path(imprint, "", {
+      fill: "#fffef5", stroke: "#817d70", "stroke-width": 0.56, transform: "translate(-1 -1) scale(.62 -.73)",
+    });
     const legs = [-1, 1].map(() => {
       const leg = node("g", group);
       const outline = path(leg, "", { fill: "none", stroke: "#464957", "stroke-width": 0.97 });
@@ -361,6 +367,12 @@
       pressure,
       shadow,
       contactShadow,
+      imprint,
+      blur,
+      ink,
+      edge,
+      pressureLevel: 0,
+      press: null,
       cast,
       legs,
       body,
@@ -379,13 +391,46 @@
       factor: [0.97, 0.68, 0.72, 0.81, 0.64, 0.74, 0.76, 0.67][index],
     };
     button.setAttribute("aria-label", "放飞第" + (index + 1) + "只栖鸟");
-    button.addEventListener("click", () => {
-      if (!ready(b)) return;
+    function release() {
       syncTime();
+      b.press = null;
       start(b, "leave");
       paint(b);
       find(".er-status").textContent = "第" + (index + 1) + "只鸟飞走了";
       wake();
+    }
+    button.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0 || !ready(b)) return;
+      button.setPointerCapture(event.pointerId);
+      syncTime();
+      b.press = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      start(b, "hold");
+      paint(b);
+      wake();
+    });
+    function stillInside(event) {
+      const rect = button.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event;
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return false;
+      return event.pointerType === "mouse" || Math.hypot(x - b.press.x, y - b.press.y) < 15;
+    }
+    button.addEventListener("pointermove", (event) => {
+      if (event.pointerId === b.press?.id && !stillInside(event)) cancelPress(b);
+    });
+    button.addEventListener("pointerup", (event) => {
+      if (event.pointerId !== b.press?.id) return;
+      if (stillInside(event)) release();
+      else cancelPress(b);
+    });
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      button.addEventListener(type, (event) => {
+        if (event.pointerId === b.press?.id) cancelPress(b);
+      });
+    }
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+    // Pointer releases are handled above. Retain native keyboard and assistive clicks.
+    button.addEventListener("click", (event) => {
+      if (!event.detail && ready(b)) release();
     });
     function hint(on) {
       if (b.near === on) return;
@@ -411,12 +456,21 @@
   const openingSites = [4, 2, 12, 11, 1, 6, 0, 3];
   openingSites.forEach((site, i) => makeBird(i, site, (i * 165 + rand() * 57) * openingTimeScale));
   function start(b, mode) {
+    b.releaseLevel = b.pressureLevel;
     b.mode = mode;
     b.start = now;
     b.button.dataset.state = mode;
     if (mode === "leave") b.near = false;
     if (mode === "rest") b.first = false;
     b.dirty = true;
+  }
+  function cancelPress(b) {
+    if (!b.press) return;
+    b.press = null;
+    syncTime();
+    start(b, "rest");
+    paint(b);
+    wake();
   }
   function moveSite(b) {
     // A bird keeps its destination reserved until it has left the tree.
@@ -646,6 +700,31 @@
       transform: "rotate(" + sites[b.site][2] * 55 + ") scale(" + (b.index % 2 ? -1 : 1) + " 1)",
       opacity: line * (launch ? 1 - smooth(lift / 145) : smooth(sink * 2)),
     });
+    drawImprint(b, lift);
+  }
+  // Fold the downstroke back onto the bark, then let the moving cast shadow take over.
+  function drawImprint(b, lift) {
+    const level = b.pressureLevel;
+    if (!level) {
+      if (b.imprint.getAttribute("opacity") !== "0") {
+        set(b.imprint, { opacity: 0 });
+        b.body.removeAttribute("opacity");
+      }
+      return;
+    }
+    const turn = smooth((lift - 40) / 240);
+    const time = mix(867, 805, level);
+    const d = outlineAt(sample(poses, time, 1)).d + outlineAt(sample(poses, time, 2)).d;
+    const transform = "scale(" + (1.08 - 0.22 * turn) + " " + (-0.97 + 0.2 * turn) + ")";
+    set(b.imprint, {
+      opacity: level,
+      transform: "translate(0 " + (3 - 2 * level) + ") rotate(" + sites[b.site][2] * 53 + ") scale(" + (0.65 + 0.35 * level) + ")",
+    });
+    set(b.blur, { d, transform });
+    set(b.ink, { d, transform });
+    set(b.edge, { d, opacity: 0.95 * (1 - turn) });
+    set(b.seam, { opacity: 0.24 * (1 - level) });
+    set(b.body, { opacity: 1 - level * (1 - turn) });
   }
   function paint(b, force = false) {
     if (!force && !b.dirty && b.mode === "rest") return;
@@ -696,6 +775,16 @@
       sink: 1,
       opacity: 1,
     };
+    if (b.mode === "hold") {
+      b.pressureLevel = reduced ? 1 : 0.24 + 0.76 * smooth(elapsed / 340);
+    } else if (b.mode === "leave" && b.releaseLevel > 0) {
+      // Even a short tap gets a visible wing before the cast shadow appears.
+      b.pressureLevel = reduced
+        ? b.releaseLevel
+        : mix(b.releaseLevel, 1, smooth(elapsed / 105)) * (1 - smooth((elapsed - 115) / 300));
+    } else {
+      b.pressureLevel = 0;
+    }
     if (b.mode === "arrive") {
       const t = clamp(elapsed / touch),
         p = 1 - (1 - t) ** 1.27;
@@ -794,7 +883,7 @@
     const hit = coarsePointer.matches ? Math.min(44, (H * 73) / 900) : Math.min(39, Math.max(28, z * 40));
     b.button.style.width = hit + "px";
     b.button.style.height = hit + "px";
-    b.button.style.visibility = ready(b) ? "visible" : "hidden";
+    b.button.style.visibility = ready(b) || b.press ? "visible" : "hidden";
     b.button.dataset.state = b.mode;
     b.button.dataset.site = b.site;
     b.dirty = false;
@@ -813,7 +902,7 @@
     if (!motion.matches) launchBatch();
     for (const b of birds) paint(b);
     if (!motion.matches && !Number.isFinite(autoAt) && birds.every((b) => !b.first)) planNext();
-    if (birds.some((b) => b.mode !== "rest")) raf = requestAnimationFrame(tick);
+    if (birds.some((b) => b.mode !== "rest" && !(b.press && b.pressureLevel === 1))) raf = requestAnimationFrame(tick);
     else if (!motion.matches) timer = setTimeout(wake, Math.max(0, Math.min(autoAt, nextTakeoff) - now));
   }
   function wake() {
@@ -843,10 +932,16 @@
   coarsePointer.addEventListener("change", resize);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if (!visible) birds.forEach(cancelPress);
     wake();
   }).observe(woods);
-  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("blur", () => birds.forEach(cancelPress));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) birds.forEach(cancelPress);
+    wake();
+  });
   motion.addEventListener("change", () => {
+    birds.forEach(cancelPress);
     remaining = 0;
     autoAt = nextTakeoff = Infinity;
     if (motion.matches) for (const b of birds) start(b, "rest");

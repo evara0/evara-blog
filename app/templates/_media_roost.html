@@ -55,6 +55,17 @@
     </g>
     <g id="er-plants"></g>
   </svg>
-  <svg class="er-flock" aria-hidden="true"></svg>
+  <svg class="er-flock" aria-hidden="true">
+    <defs>
+      <linearGradient id="er-wing-ink" x1="0" y1="0" x2=".25" y2="1">
+        <stop stop-color="#273b4b"/>
+        <stop offset=".5" stop-color="#455e75"/>
+        <stop offset="1" stop-color="#75829b" stop-opacity=".55"/>
+      </linearGradient>
+      <filter id="er-penumbra" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="1.9"/>
+      </filter>
+    </defs>
+  </svg>
   <span class="er-status" role="status"></span>
 </div>
