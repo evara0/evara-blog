@@ -18,6 +18,7 @@ from markupsafe import Markup
 
 from app.analytics_web import AnalyticsRoute, analytics_event, analytics_lifespan, media_source_id
 from app.article_scripts import approved_script_hashes
+from app.article_navigation import prepare_html_navigation
 from app.blog_categories import load_categories, load_category_directories
 from app.articles import load_articles, render_article, render_directory
 from app.markdown_articles import (
@@ -230,7 +231,7 @@ def blog(q: str = "", tag: str = "", year: str = "", sort: str = "newest", categ
 
 
 @app.get("/blog/{slug}/assets/index.html", include_in_schema=False)
-def html_article_document(slug: str) -> HTMLResponse:
+def html_article_document(slug: str, reader: bool = False) -> HTMLResponse:
     article = read_article(MARKDOWN_ARTICLES_DIR, slug, allowed_categories=load_categories(BLOG_CATEGORIES_FILE)[0], category_directories=load_category_directories(BLOG_CATEGORIES_FILE))
     if article is None or article.format != "html":
         raise HTTPException(status_code=404, detail="找不到 HTML 正文")
@@ -246,7 +247,8 @@ def html_article_document(slug: str) -> HTMLResponse:
     ]
     if script_hashes:
         policy.append("script-src " + " ".join(f"'{digest}'" for digest in script_hashes))
-    return HTMLResponse(article.body, headers={
+    body = prepare_html_navigation(article.body)[0] if reader else article.body
+    return HTMLResponse(body, headers={
         "Cache-Control": "no-store",
         "Content-Security-Policy": "; ".join(policy),
         "X-Content-Type-Options": "nosniff",
@@ -271,7 +273,7 @@ def markdown_article(slug: str) -> HTMLResponse:
         raise HTTPException(status_code=404, detail="找不到这篇技术文章")
     script_hashes = ()
     if article.format == "html":
-        content, toc = "", []
+        content, toc = "", prepare_html_navigation(article.body)[1]
         script_hashes = approved_script_hashes(HTML_SCRIPT_ALLOWLIST, slug, article.body)
     else:
         html, toc = render_markdown_article(article)

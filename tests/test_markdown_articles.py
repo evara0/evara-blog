@@ -47,6 +47,18 @@ class ArticleTests(unittest.TestCase):
         )
         return folder
 
+    def test_reader_navigation_duplicate_and_empty_headings(self):
+        self.write('headings', body='## 重复\n\n正文\n\n## 重复')
+        page = self.client.get('/blog/headings').text
+        self.assertIn('href="#重复"', page)
+        self.assertIn('href="#重复-2"', page)
+        self.assertIn('id="重复-2"', page)
+        self.assertIn('class="reader-top"', page)
+        self.write('empty-headings', body='没有标题的正文')
+        page = self.client.get('/blog/empty-headings').text
+        self.assertNotIn('id="reader-toc"', page)
+        self.assertIn('class="reader-top"', page)
+
     def test_empty_refresh_order_and_home_limit(self):
         self.assertIn("暂无技术文章", self.client.get("/").text)
         self.assertIn("暂无技术文章", self.client.get("/blog").text)
@@ -224,12 +236,16 @@ class ArticleTests(unittest.TestCase):
             self.assertIn("<li>图表</li>", listing.text)
         reader = self.client.get("/blog/html-report")
         self.assertEqual(reader.status_code, 200)
-        self.assertIn('<iframe src="/blog/html-report/assets/index.html"', reader.text)
+        self.assertIn('src="/blog/html-report/assets/index.html?reader=true"', reader.text)
+        self.assertIn('index.html?reader=true#evara-reader-section-1', reader.text)
         self.assertIn("sandbox", reader.text)
         self.assertNotIn("window.ran", reader.text)
         document = self.client.get("/blog/html-report/assets/index.html")
         self.assertEqual(document.status_code, 200)
         self.assertIn("<h2>正文</h2>", document.text)
+        reading_document = self.client.get("/blog/html-report/assets/index.html?reader=true")
+        self.assertIn('<span id="evara-reader-section-1"></span><h2>正文</h2>', reading_document.text)
+        self.assertEqual(reading_document.headers["content-security-policy"], document.headers["content-security-policy"])
         self.assertTrue(document.headers["content-security-policy"].startswith("sandbox;"))
         self.assertEqual(document.headers["x-content-type-options"], "nosniff")
         self.assertEqual(self.client.get("/blog/html-report/assets/image.png").content, b"test image")
@@ -273,6 +289,9 @@ class ArticleTests(unittest.TestCase):
             doc = self.client.get(f"/blog/{slug}/assets/index.html")
             self.assertEqual(doc.status_code, 200)
             policy = doc.headers["content-security-policy"]
+            embedded = self.client.get(f"/blog/{slug}/assets/index.html?reader=true")
+            self.assertEqual(embedded.headers["content-security-policy"], policy)
+            self.assertIn("<script>window.", embedded.text)
             self.assertTrue(policy.startswith("sandbox allow-scripts;" if expected else "sandbox;"))
             self.assertEqual(f"script-src 'sha256-{digest}'" in policy, expected)
             self.assertNotIn("allow-same-origin", policy)

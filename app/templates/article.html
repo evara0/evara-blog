@@ -1,20 +1,28 @@
 {% extends "base.html" %}
 {% block title %}{{ article.title }} · EVARA'S BLOG{% endblock %}
 {% block content %}
-<article class="article-detail">
-  <a class="back-link" href="/blog">← 文章</a>
-  <header class="article-header"><time datetime="{{ article.date.isoformat() }}">{{ article.date.isoformat() }}</time><h1>{{ article.title }}</h1><p>{{ article.summary }}</p>
-    {% if article.tags %}<ul class="article-tags" aria-label="标签">{% for tag in article.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
-  </header>
-  {% if article.format == "html" %}
-  {% set document_url = "/blog/" ~ article.slug ~ "/assets/index.html" %}
-  <div class="article-document">
-    <a class="back-link" href="{{ document_url }}" target="_blank" rel="noopener">在新页面打开 HTML 正文 <span aria-hidden="true">↗</span></a>
-    <iframe src="{{ document_url }}" title="{{ article.title }}正文" sandbox{% if script_hashes %}="allow-scripts"{% endif %}></iframe>
-  </div>
-  {% else %}
-  {% if toc %}<nav class="article-toc" aria-label="文章目录"><h2>目录</h2><ol>{% for item in toc %}<li class="toc-level-{{ item.level }}"><a href="#{{ item.id }}">{{ item.label }}</a></li>{% endfor %}</ol></nav>{% endif %}
-  <div class="article-body">{{ content }}</div>
+<link rel="stylesheet" href="/static/article-reader.css">
+<div class="reader-layout" id="reader-top">
+  {% if toc %}
+  <button class="reader-toggle" type="button" aria-controls="reader-toc" aria-expanded="false">☷ 目录</button>
+  <div class="reader-overlay" hidden></div>
+  <nav class="article-toc reader-toc" id="reader-toc" aria-label="文章目录">
+    <div class="reader-toc-title">☷ 文章目录 <button class="reader-close" type="button" aria-label="关闭目录">×</button></div>
+    <ol>{% for item in toc %}<li class="toc-level-{{ item.level }}"><a href="{% if article.format == 'html' %}{{ '/blog/' ~ article.slug ~ '/assets/index.html?reader=true#' }}{% else %}#{% endif %}{{ item.id }}"{% if article.format == 'html' %} target="article-document"{% endif %}>{{ item.label }}</a></li>{% endfor %}</ol>
+  </nav>
   {% endif %}
-</article>
+  <article class="article-detail">
+    <a class="back-link" href="/blog">← 文章</a>
+    <header class="article-header"><time datetime="{{ article.date.isoformat() }}">{{ article.date.isoformat() }}</time><h1>{{ article.title }}</h1><p>{{ article.summary }}</p>
+      {% if article.tags %}<ul class="article-tags" aria-label="标签">{% for tag in article.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
+    </header>
+    {% if article.format == "html" %}
+    {% set document_url = "/blog/" ~ article.slug ~ "/assets/index.html" %}
+    <div class="article-document"><a class="back-link" href="{{ document_url }}" target="_blank" rel="noopener">在新页面打开 HTML 正文 ↗</a>
+      <iframe name="article-document" src="{{ document_url }}?reader=true" title="{{ article.title }}正文" sandbox{% if script_hashes %}="allow-scripts"{% endif %}></iframe></div>
+    {% else %}<div class="article-body">{{ content }}</div>{% endif %}
+  </article>
+</div>
+<a class="reader-top" href="#reader-top" aria-label="回到顶部" title="回到顶部">↑</a>
+<script src="/static/article-reader.js" defer></script>
 {% endblock %}
