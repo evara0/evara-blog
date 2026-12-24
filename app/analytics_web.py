@@ -23,7 +23,7 @@ COOKIE = "evara_visitor"
 OPAQUE_ID = re.compile(r"[0-9a-f]{32}")
 BOT = re.compile(r"bot|crawler|spider|slurp|headless|curl/|wget/|preview|facebookexternalhit", re.I)
 PAGE_NAMES = {
-    "home", "now", "me", "projects", "blog", "records", "articles", "article",
+    "home", "now", "me", "blog", "records", "articles", "article",
     "markdown_article", "record_media", "media_review",
 }
 MAX_BODY = 2_048

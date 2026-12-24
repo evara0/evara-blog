@@ -1,6 +1,5 @@
 const currentDate = document.querySelector("#current-date");
 const currentContent = document.querySelector("#current-content");
-const jumpCurrent = document.querySelector("#jump-current");
 const monthLabel = document.querySelector("#month-label");
 const calendar = document.querySelector("#calendar");
 const entries = document.querySelector("#entries");
@@ -19,7 +18,6 @@ flower.addEventListener("animationend", (event) => {
 let today = "";
 let visibleYear = 0;
 let visibleMonth = 0;
-let latestNote = null;
 let monthRequest = 0;
 let monthNotes = [];
 let pageIndex = 0;
@@ -52,8 +50,55 @@ function cancelTurn() {
   pageAnimation?.cancel();
   pageAnimation = null;
   turning = false;
-  entries.style.minHeight = "";
   entries.setAttribute("aria-busy", "false");
+}
+
+function noteTopics(text) {
+  const topics = [];
+  let topic = { title: "", lines: [] };
+  for (const line of text.split(/\r?\n/)) {
+    // Only top-level labels introduce a topic. Keep URLs and times intact.
+    const heading = line.match(/^(\p{L}[^：:]{0,39})[：:](?!\/\/)\s*(.*)$/u);
+    const startsWithTime = /^[^：:]*\d[：:]\d/.test(line);
+    if ((heading && !startsWithTime) || /^blog\s*$/i.test(line)) {
+      if (topic.title || topic.lines.length) topics.push(topic);
+      topic = { title: (heading?.[1] ?? line).trim(), lines: [] };
+      if (heading?.[2]) topic.lines.push(heading[2]);
+    } else {
+      topic.lines.push(line);
+    }
+  }
+  topics.push(topic);
+  return topics;
+}
+
+function renderNote(note, date, content) {
+  date.dateTime = note.date;
+  date.textContent = note.date.replaceAll("-", " / ");
+  const groups = noteTopics(note.content || "（这张便签是空的）");
+  content.replaceChildren();
+  for (const { title, lines } of groups) {
+    const group = document.createElement("div");
+    group.className = "note-topic";
+    if (title) {
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      group.append(heading);
+    }
+    if (lines.length) {
+      const body = document.createElement("div");
+      body.className = "note-lines";
+      // Remove the shared indent below a heading, keeping deeper levels.
+      const indent = title ? lines.find(line => line.trim())?.match(/^\s*/)[0] : "";
+      for (const line of lines) {
+        const item = document.createElement("p");
+        item.textContent = indent && line.startsWith(indent) ? line.slice(indent.length) : line;
+        body.append(item);
+      }
+      group.append(body);
+    }
+    content.append(group);
+  }
 }
 
 function renderPage() {
@@ -62,11 +107,12 @@ function renderPage() {
   card.className = "entry";
   card.id = `entry-${note.date}`;
   const date = document.createElement("time");
-  date.dateTime = note.date;
-  date.textContent = note.date;
-  const content = document.createElement("p");
+  const content = document.createElement("div");
   content.className = "note-text";
-  content.textContent = note.content || "（这张便签是空的）";
+  content.tabIndex = 0;
+  content.setAttribute("role", "region");
+  content.setAttribute("aria-label", `${note.date} 便签正文`);
+  renderNote(note, date, content);
   card.append(date, content);
   entries.replaceChildren(card);
   updatePagination();
@@ -80,7 +126,6 @@ async function showPage(index, scroll = false) {
     if (!reducedMotion.matches && entries.firstElementChild.animate) {
       turning = true;
       entries.setAttribute("aria-busy", "true");
-      entries.style.minHeight = `${entries.getBoundingClientRect().height}px`;
       updatePagination();
       const origin = direction > 0 ? "left center" : "right center";
       let completed = false;
@@ -131,17 +176,13 @@ function emptyMessage(text) {
 }
 
 function renderCurrent(note) {
-  latestNote = note;
+  currentContent.scrollTop = 0;
   if (!note) {
     currentDate.textContent = "";
     currentContent.textContent = "还没有便签。在 notes 文件夹中新建一份以日期命名的 txt 文件，就可以从这里开始。";
-    jumpCurrent.hidden = true;
     return;
   }
-  currentDate.dateTime = note.date;
-  currentDate.textContent = note.date;
-  currentContent.textContent = note.content || "（这张便签是空的）";
-  jumpCurrent.hidden = false;
+  renderNote(note, currentDate, currentContent);
 }
 
 function renderCalendar(notes) {
@@ -227,13 +268,6 @@ document.querySelector("#previous-month").addEventListener("click", () => moveMo
 document.querySelector("#next-month").addEventListener("click", () => moveMonth(1));
 previousNote.addEventListener("click", () => showPage(pageIndex - 1));
 nextNote.addEventListener("click", () => showPage(pageIndex + 1));
-jumpCurrent.addEventListener("click", async () => {
-  if (!latestNote) return;
-  const [year, month] = latestNote.date.split("-").map(Number);
-  if (await showMonth(year, month)) {
-    await showPage(monthNotes.findIndex((note) => note.date === latestNote.date), true);
-  }
-});
 
 async function initialize() {
   const browserToday = new Date();

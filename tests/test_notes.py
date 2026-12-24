@@ -14,24 +14,40 @@ from app.notes import categorized_content, current_note, monthly_notes, note_fil
 
 class CategorizedNotesTests(unittest.TestCase):
     def test_mixed_and_explicit_sections(self):
-        sections = categorized_content("Blog：\n改页面\n追番：\n看动画\n[技术]\n日语接口\n[个人]\n读书")
-        self.assertIn("Blog：\n改页面", sections["technical"])
-        self.assertIn("日语接口", sections["technical"])
-        self.assertIn("追番：\n看动画", sections["personal"])
-        self.assertIn("读书", sections["personal"])
-        self.assertNotIn("[个人]", sections["personal"])
+        sections = categorized_content(
+            "Blog：\n改页面\nEvals：\n调指标\n追番：\n看动画\n[技术]\nBlog：接口\n日语接口\n[个人]\n读书"
+        )
+        self.assertEqual(sections["technical"], "Evals：\n调指标\nBlog：接口\n日语接口")
+        self.assertEqual(sections["personal"], "Blog：\n改页面\n追番：\n看动画\n读书")
+
+    def test_blog_heading_boundaries(self):
+        for heading in ("Blog", "blog:改版", "BLOG ：改版"):
+            with self.subTest(heading=heading):
+                sections = categorized_content(f"{heading}\n\t改首页\nBlogAPI：\n  Blog：示例\nhttps://example.org/blog/")
+                self.assertEqual(sections["personal"], f"{heading}\n\t改首页")
+                self.assertEqual(sections["technical"], "BlogAPI：\n  Blog：示例\nhttps://example.org/blog/")
+
+    def test_untitled_personal_blog_entry_only_moves_one_line(self):
+        sections = categorized_content("构建\n搭建个人blog首页\n测试\n[技术]\n个人 Blog 性能分析")
+        self.assertEqual(sections["personal"], "搭建个人blog首页")
+        self.assertEqual(sections["technical"], "构建\n测试\n个人 Blog 性能分析")
 
     def test_category_endpoints_and_legacy(self):
         with TemporaryDirectory() as directory:
             notes = Path(directory)
-            (notes / "2026-12-07.txt").write_text("Blog：\n修改页面\n追番：\n完结", encoding="utf-8")
+            mixed = "Blog：\n修改页面\nEvals：测试\n追番：\n完结"
+            (notes / "2020-12-07.txt").write_text(mixed, encoding="utf-8")
+            (notes / "2020-12-08.txt").write_text("blog:更新导航", encoding="utf-8")
             with patch("app.main.NOTES_DIR", notes), TestClient(app) as client:
-                original = client.get("/api/notes?month=2026-12").json()["notes"][0]["content"]
-                personal = client.get("/api/notes?month=2026-12&category=personal").json()["notes"][0]["content"]
-                technical = client.get("/api/notes?month=2026-12&category=technical").json()["notes"][0]["content"]
-                self.assertEqual(original, "Blog：\n修改页面\n追番：\n完结")
-                self.assertEqual(personal, "追番：\n完结")
-                self.assertEqual(technical, "Blog：\n修改页面")
+                month = "/api/notes?month=2020-12"
+                latest = {"date": "2020-12-08", "content": "blog:更新导航"}
+                personal = {"date": "2020-12-07", "content": "Blog：\n修改页面\n追番：\n完结"}
+                technical = {"date": "2020-12-07", "content": "Evals：测试"}
+                self.assertEqual(client.get(month).json()["notes"], [latest, {"date": "2020-12-07", "content": mixed}])
+                self.assertEqual(client.get(month + "&category=personal").json()["notes"], [latest, personal])
+                self.assertEqual(client.get(month + "&category=technical").json()["notes"], [technical])
+                self.assertEqual(client.get("/api/current?category=personal").json()["note"], latest)
+                self.assertEqual(client.get("/api/current?category=technical").json()["note"], technical)
                 self.assertEqual(client.get("/api/current?category=unknown").status_code, 422)
 
 
@@ -83,6 +99,13 @@ class BlogPageTests(unittest.TestCase):
             ):
                 page = client.get("/").text
                 self.assertIn("测试签名", page)
+                styles = client.get("/static/curtain-home/home.css").text
+                for art in ("ribbon", "journal", "window"):
+                    filename = f"{art}-art.webp"
+                    path = f"/static/curtain-home/{filename}"
+                    self.assertIn(f'rel="preload" as="image" href="{path}"', page)
+                    self.assertIn(f"url('{filename}')", styles)
+                    self.assertEqual(client.get(path).headers["content-type"], "image/webp")
                 self.assertNotIn("home-mood-emoji", page)
                 mood = moods / f"{today}.txt"
                 mood.write_text("☀️", encoding="utf-8-sig")
@@ -108,6 +131,7 @@ class BlogPageTests(unittest.TestCase):
                 signature.unlink()
                 page = client.get("/").text
                 self.assertNotIn("home-signature", page)
+                self.assertNotIn("ribbon-art.webp", page)
                 self.assertNotIn("🌿", page)
                 latest_note.write_bytes(b"\xff")
                 self.assertIn("暂时无法读取便签", client.get("/").text)
@@ -165,20 +189,19 @@ class BlogPageTests(unittest.TestCase):
                 self.assertNotIn('class="site-signature"', client.get("/").text)
 
     def test_page_routes_navigation_and_script_isolation(self):
-        paths = ["/", "/now", "/projects", "/blog", "/records/media", "/articles", "/me"]
+        paths = ["/", "/now", "/blog", "/records/media", "/articles", "/me"]
         page_scripts = {
-            "/": ["/static/curtain-home/home.js"],
-            "/now": ["/static/app.js"],
-            "/projects": ["/static/projects/gallery.js"],
+            "/": ["/static/curtain-home/home.js?v=2"],
+            "/now": ["/static/app.js?v=columns-1"],
             "/blog": ["/static/blog-fragments.js", "/static/blog-filters.js"],
             "/records/media": ["/static/media/roost.js"],
             "/articles": ["/static/articles/carousel.js"],
-            "/me": ["/static/vendor/leaflet/leaflet.js", "/static/footprints/footprints.js?v=personal-3"],
+            "/me": ["/static/projects/gallery.js", "/static/vendor/leaflet/leaflet.js", "/static/footprints/footprints.js?v=personal-3"],
         }
         with TemporaryDirectory() as directory, patch("app.main.MEDIA_DIR", Path(directory)), patch("app.main.ARTICLES_FILE", Path("tests/fixtures/articles/catalog.json")), patch.dict("os.environ", {"EVARA_ANALYTICS_DB": "off"}), TestClient(app) as client:
             for path, title, active in [
                 ("/", "EVARA'S BLOG", "/"), ("/now", "正在做", "/now"),
-                ("/projects", "个人项目", "/projects"), ("/blog", "文章", "/blog"),
+                ("/blog", "文章", "/blog"),
                 ("/records", "记录", None), ("/me", "个人", "/me"),
                 ("/articles", "见闻", "/articles"), ("/records/media", "书影音", "/records/media"),
             ]:
@@ -192,8 +215,18 @@ class BlogPageTests(unittest.TestCase):
                     nav = PageElements(nav_html).links
                     self.assertEqual([link["href"] for link in nav], paths)
                     self.assertEqual([link["href"] for link in nav if link.get("aria-current") == "page"], [active] if active else [])
+                    if path == "/":
+                        self.assertNotIn("/static/navigation.css", response.text)
+                        self.assertEqual(nav_html.count("<span>"), len(paths))
+                    else:
+                        self.assertIn("/static/navigation.css", response.text)
                     self.assertEqual(document.scripts, page_scripts.get(path, []))
                     self.assertNotIn("宇宙探索", response.text)
+            now = client.get("/now").text
+            self.assertNotIn("在日历中查看", now)
+            self.assertNotIn("带标记的日期有便签", now)
+            self.assertNotIn("jump-current", PageElements(now).ids)
+            self.assertIn("calendar", PageElements(now).ids)
             records = client.get("/records").text
             self.assertEqual(records.count('href="/articles"'), 2)
             self.assertIn('href="/records/media"', records)
@@ -205,9 +238,9 @@ class BlogPageTests(unittest.TestCase):
             self.assertEqual(old.status_code, 307)
             self.assertEqual(old.headers["location"], "/me")
             self.assertIn("个人足迹", client.get("/static/me.html").text)
-            for resource in ("/static/style.css", "/static/app.js", "/static/me.css", "/static/me.js", "/static/me-scene.js"):
+            for resource in ("/static/style.css", "/static/navigation.css", *page_scripts["/now"], "/static/now.css", "/static/me.css", "/static/me.js", "/static/me-scene.js"):
                 self.assertEqual(client.get(resource).status_code, 200)
-            for resource in (*page_scripts["/me"], "/static/vendor/leaflet/leaflet.css", "/static/footprints/footprints.css"):
+            for resource in (*page_scripts["/me"], "/static/projects/gallery.css", "/static/vendor/leaflet/leaflet.css", "/static/footprints/footprints.css"):
                 self.assertEqual(client.get(resource).status_code, 200)
             map_config = client.get("/static/footprints/map.json").json()
             self.assertEqual(map_config["image"]["src"], "/static/footprints/atlas.svg")
@@ -218,11 +251,21 @@ class BlogPageTests(unittest.TestCase):
             self.assertIn("sc", province_ids)
             self.assertTrue(all(city["province"] in province_ids for city in map_config["cities"]))
 
+    def test_old_project_links_redirect_to_personal_gallery(self):
+        with TestClient(app) as client:
+            for url in ("/projects", "/static/projects.html"):
+                response = client.get(url, follow_redirects=False)
+                self.assertEqual(response.status_code, 308)
+                self.assertEqual(response.headers["location"], "/me#projects")
+
     def test_project_gallery_renders_example(self):
         with patch("app.main.PROJECT_CARDS_FILE", Path("resources/examples/project_cards.example.json")), TestClient(app) as client:
-            page = client.get("/projects").text
-            self.assertIn("https://example.com/project", page)
+            page = client.get("/me").text
+            self.assertLess(page.index('class="personal-intro"'), page.index('id="projects"'))
+            self.assertLess(page.index('id="projects"'), page.index("https://example.com/project"))
+            self.assertLess(page.index("https://example.com/project"), page.index('id="footprints-map"'))
             self.assertNotIn("暂无项目", page)
+
     def test_external_project_cards_are_loaded_in_config_order(self):
         with TemporaryDirectory() as directory:
             config = Path(directory) / "project_cards.json"
@@ -233,7 +276,7 @@ class BlogPageTests(unittest.TestCase):
                 {"title": "Second", "description": "Second project", "url": "https://example.com/second"},
             ]), encoding="utf-8")
             with patch("app.main.PROJECT_CARDS_FILE", config), TestClient(app) as client:
-                page = client.get("/projects").text
+                page = client.get("/me").text
                 links = [
                     link["href"] for link in PageElements(page).links
                     if {"project-link", "project-direct-link"}.intersection(link.get("class", "").split())
@@ -254,7 +297,7 @@ class BlogPageTests(unittest.TestCase):
                     with self.subTest(content=content):
                         if content is not None:
                             config.write_text(content, encoding="utf-8")
-                        response = client.get("/projects")
+                        response = client.get("/me")
                         self.assertEqual(response.status_code, 200)
                         links = [
                             link["href"] for link in PageElements(response.text).links
@@ -262,6 +305,7 @@ class BlogPageTests(unittest.TestCase):
                         ]
                         self.assertEqual(links, [])
                         self.assertIn("暂无项目", response.text)
+                        self.assertIn('id="footprints-map"', response.text)
 
     def test_home_remains_available_when_notes_cannot_be_read(self):
         with patch("app.main.current_note", side_effect=OSError("notes unavailable")), TestClient(app) as client:

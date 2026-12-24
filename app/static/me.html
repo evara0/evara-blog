@@ -5,21 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>个人 · EVARA'S BLOG</title>
-    <link rel="stylesheet" href="/static/style.css?v=personal-2">
+    <link rel="stylesheet" href="/static/style.css?v=nav-1">
+    <link rel="stylesheet" href="/static/projects/gallery.css?v=personal-1">
+    <script src="/static/projects/gallery.js" defer></script>
     <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/static/footprints/footprints.css">
     <script src="/static/vendor/leaflet/leaflet.js" defer></script>
     <script src="/static/footprints/footprints.js?v=personal-3" defer></script>
-    <link rel="stylesheet" href="/static/curtain-theme.css">
+    <link rel="stylesheet" href="/static/curtain-theme.css?v=nav-1">
+    <link rel="stylesheet" href="/static/navigation.css?v=2">
 </head>
   <body>
     <div class="shell">
       <header class="blog-header">
-        <div class="site-brand-group"><a class="site-brand" href="/"><span class="brand-mark" aria-hidden="true">//</span><span>EVARA'S BLOG</span></a><!-- TITLE_GITHUB --></div>
+        <div class="site-brand-group"><a class="site-brand" href="/"><span>EVARA'S BLOG</span></a><!-- TITLE_GITHUB --></div>
         <nav class="site-nav" aria-label="主导航">
           <a href="/">首页</a>
           <a href="/now">正在做</a>
-          <a href="/projects">个人项目</a>
           <a href="/blog">文章</a>
           <a href="/records/media">书影音</a>
           <a href="/articles">见闻</a>
@@ -27,7 +29,22 @@
         </nav>
       </header>
       <main id="main-content">
-        <section class="content-page" aria-labelledby="personal-heading"><div class="section-heading"><h1 id="personal-heading">个人</h1></div><div class="content-panel about-copy"><p class="personal-intro"><!-- PERSONAL_INTRO --></p></div></section>
+        <section class="content-page" aria-labelledby="personal-heading">
+          <div class="section-heading"><h1 id="personal-heading">个人</h1></div>
+          <div class="content-panel about-copy"><p class="personal-intro"><!-- PERSONAL_INTRO --></p></div>
+        </section>
+        <section class="project-gallery" id="projects" aria-labelledby="projects-heading">
+          <div class="project-gallery-header">
+            <h2 class="display-title" id="projects-heading">个人项目</h2>
+            <div class="project-controls" hidden>
+              <button type="button" aria-label="向左浏览项目" aria-controls="project-strip" aria-disabled="true">←</button>
+              <button type="button" aria-label="向右浏览项目" aria-controls="project-strip">→</button>
+            </div>
+          </div>
+          <ul class="project-strip" id="project-strip">
+            <!-- PROJECT_CARDS -->
+          </ul>
+        </section>
         <section class="footprints" aria-labelledby="footprints-heading">
           <div class="footprints-poster">
             <div class="footprints-header">

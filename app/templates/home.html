@@ -1,3 +1,4 @@
+{% if signature %}<link rel="preload" as="image" href="/static/curtain-home/ribbon-art.webp" data-paper=".daily">{% endif %}
 <header class="hero">
   <h1 class="hero-title">EVARA’S BLOG{% include "_title_github.html" %}</h1>
   {% if signature %}<div class="home-signature"><blockquote class="paper-note daily">{% if mood_emoji %}<span class="home-mood-emoji">{{ mood_emoji }}</span>{% endif %}<span class="site-signature">{{ signature }}</span></blockquote></div>{% endif %}

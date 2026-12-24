@@ -37,8 +37,6 @@ button { font: inherit; }
 a { color: inherit; }
 
 .shell { width: min(100% - 48px, 1100px); margin: 0 auto; }
-.blog-header { min-height: 112px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 2px solid #111; }
-.site-brand { display: inline-flex; align-items: center; gap: 16px; font-size: 18px; font-weight: 700; letter-spacing: .02em; text-decoration: none; }
 .home-header {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) 44px;
@@ -64,11 +62,7 @@ a { color: inherit; }
   65% { transform: rotate(8deg); }
 }
 
-.site-nav { display: flex; gap: 30px; }
-.site-nav a { padding: 8px 0; font-size: 14px; text-decoration: none; border-bottom: 1px solid transparent; }
-.site-nav a[aria-current="page"], .site-nav a:hover { border-bottom-color: #111; }
-.brand-mark { width: 56px; height: 56px; display: grid; place-items: center; border: 2px solid #111; font: 700 27px/1 ui-monospace, monospace; letter-spacing: -8px; padding-right: 8px; }
-.eyebrow, .section-index, .current-label, .site-footer, .count, .calendar-hint { font: 600 11px/1.5 ui-monospace, "Cascadia Code", monospace; letter-spacing: .12em; }
+.eyebrow, .section-index, .current-label, .site-footer, .count { font: 600 11px/1.5 ui-monospace, "Cascadia Code", monospace; letter-spacing: .12em; }
 .eyebrow { margin: 0 0 5px; }
 h1, h2, h3 { font-family: "Quicksand", "YouYuan", "Microsoft YaHei", "PingFang SC", sans-serif; font-weight: 700; font-synthesis: weight; }
 h1 { font-size: clamp(31px, 4vw, 46px); line-height: 1.1; letter-spacing: -.06em; margin: 0; }
@@ -85,8 +79,6 @@ h2 { font-size: clamp(21px, 2.5vw, 28px); letter-spacing: -.04em; margin: 0; fon
 .current-meta time { font: 600 13px ui-monospace, monospace; letter-spacing: .05em; }
 .note-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; margin: 23px 0 0; font-size: 16px; }
 .current-card .note-text { max-width: 860px; font-size: 16px; line-height: 1.75; }
-.text-button { margin-top: 25px; padding: 0 0 4px; color: #111; background: none; border: 0; border-bottom: 1px solid #111; cursor: pointer; font-size: 13px; }
-.text-button span { margin-left: 7px; }
 
 .archive-section { padding-top: 70px; }
 .archive-heading { margin-bottom: 22px; }
@@ -104,8 +96,6 @@ h3 { margin: 0; font-size: 17px; font-weight: 700; }
 button.calendar-day { border-color: #111; background: #fff; color: #111; cursor: pointer; }
 button.calendar-day:hover, button.calendar-day:focus-visible, button.calendar-day[aria-pressed="true"] { background: #111; color: #fff; }
 .calendar-day.today { text-decoration: underline; text-underline-offset: 4px; }
-.calendar-hint { display: flex; align-items: center; gap: 8px; margin: 28px 0 0; color: #555; letter-spacing: .02em; }
-.hint-mark { width: 12px; height: 12px; border: 1px solid #111; }
 .entries-panel { padding: 25px 30px 30px; min-height: 420px; }
 .entries-heading { display: flex; align-items: center; justify-content: space-between; padding-bottom: 19px; border-bottom: 1px solid #111; }
 .count { border: 1px solid #111; min-width: 30px; padding: 3px 6px; text-align: center; }
@@ -170,11 +160,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset:
 
 @media (max-width: 720px) {
   .shell { width: min(100% - 32px, 600px); }
-  .blog-header { min-height: 100px; gap: 18px; }
-  .site-brand { gap: 12px; font-size: 16px; }
-  .site-nav { gap: 20px; }
   .article-row { grid-template-columns: 1fr; gap: 8px; }
-  .brand-mark { width: 46px; height: 46px; flex: none; }
   .home-content { padding-top: 22px; }
   .home-signature { padding: 15px 17px; }
   .home-articles, .home-now { padding-top: 30px; }
@@ -197,7 +183,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset:
 }
 
 /* Column and personal pages */
-.site-nav { flex-wrap: wrap; column-gap: 24px; row-gap: 4px; }
 .content-page, .timeline-section { padding-bottom: 0; }
 .content-panel { border-top: 1.5px solid #111; border-bottom: 1px solid #111; padding: 24px 0; }
 .content-panel .empty-message { margin: 0; }
@@ -234,8 +219,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset:
 .record-list a span span { color: #555; font-size: 14px; }
 .back-link { margin-top: 26px; }
 @media (max-width: 720px) {
-  .site-nav { width: 100%; column-gap: clamp(10px, 3vw, 20px); row-gap: 2px; }
-  .site-nav a { font-size: 13px; white-space: nowrap; }
   .home-header {
     grid-template-columns: minmax(0, 1fr) 44px;
     grid-template-areas: "brand github" "navigation navigation";

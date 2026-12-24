@@ -1,0 +1,73 @@
+.blog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 84px;
+  padding-block: 10px;
+  gap: 18px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+}
+.site-brand-group {
+  display: flex;
+  align-items: center;
+  font: 400 clamp(20px, 2.1vw, 26px)/1.2 "IM Fell English", Georgia, serif;
+  white-space: nowrap;
+}
+.site-brand {
+  color: inherit;
+  letter-spacing: .02em;
+  text-decoration: none;
+}
+/* Align the icon with the capitals in IM Fell English. */
+.site-brand-group .title-github {
+  position: relative;
+  top: -.075em;
+}
+.site-brand-group .title-github img {
+  width: 1em;
+  height: 1em;
+}
+.site-nav {
+  --mark: #8c4d5a;
+  display: flex;
+  justify-content: space-between;
+  width: min(61%, 500px);
+  font: 400 18px/1.4 STSong, "华文宋体", "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  letter-spacing: .08em;
+}
+.site-nav a {
+  min-width: 44px;
+  padding-block: 9px;
+  line-height: 26px;
+  text-align: center;
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  text-underline-offset: .45em;
+}
+.site-nav a[aria-current="page"] {
+  text-decoration: underline 1px var(--mark);
+}
+.site-nav a:focus-visible, .site-brand:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .site-nav a:hover:not([aria-current]) {
+    text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent);
+  }
+}
+@media (max-width: 720px) {
+  .blog-header {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding-block: 13px 5px;
+  }
+  .site-brand-group { font-size: 20px; }
+  .site-nav {
+    width: min(100%, 480px);
+    font-size: clamp(14px, 4.2vw, 17px);
+    letter-spacing: .025em;
+  }
+}

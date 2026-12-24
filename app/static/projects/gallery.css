@@ -1,13 +1,9 @@
-.project-gallery {
-  padding: clamp(38px, 6vw, 78px) 0 36px;
-}
-
 .project-gallery-header {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: clamp(22px, 3vw, 36px);
+  margin-bottom: 22px;
 }
 
 .project-controls {
@@ -18,20 +14,21 @@
 .project-controls button {
   width: 44px;
   height: 44px;
-  border: 1px solid #111;
-  background: #fff;
-  color: #111;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
   font: 22px/1 system-ui, sans-serif;
   cursor: pointer;
 }
 
 .project-controls button + button { border-left: 0; }
 .project-controls button[aria-disabled="true"] { color: #777; cursor: default; }
-.project-controls button:hover:not([aria-disabled="true"]) { background: #111; color: #fff; }
+.project-controls button:hover:not([aria-disabled="true"]) { background: var(--ink); color: #fff; }
 
 .project-strip {
   display: flex;
-  gap: clamp(12px, 1.5vw, 20px);
+  --card-gap: clamp(12px, 1.5vw, 20px);
+  gap: var(--card-gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-color: #777 #ededed;
@@ -42,7 +39,7 @@
 }
 
 .project-card {
-  flex: 0 0 min(77vw, 310px);
+  flex: 0 0 clamp(min(77vw, 270px), (100% - 2 * var(--card-gap)) / 3, 360px);
   min-width: 0;
   --cover-paper: #e2e9d5;
   --cover-ink: #183724;
@@ -189,6 +186,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 56px;
+  overflow-wrap: anywhere;
   padding: 11px 14px;
   border: 1px solid #111;
   border-top: 0;

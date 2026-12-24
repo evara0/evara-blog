@@ -10,13 +10,12 @@
 
 - `/`：主页，依次展示签名与可选的心情表情、最近发布的两篇技术文章、最近一天的正在做便签。
 - `/now`：最近便签、月历与逐条翻页。
-- `/projects`：个人项目。
 - `/blog`：Markdown 与 HTML 技术文章目录，`/blog/<slug>` 阅读正文。
 - `/records/media`：书籍、电影、动漫、剧集、游戏和专辑的封面墙。
 - `/articles`：见闻转盘与正文。旧入口 `/records/notes` 跳转到这里。
-- `/me`：个人简介和个人足迹。
+- `/me`：个人介绍、个人项目、足迹地图和时间线。旧地址 `/projects` 和 `/static/projects.html` 跳转到 `/me#projects`。
 
-七项导航互通。旧记录汇总地址 `/records` 仍可访问。首页插画和 IM Fell English 字体及许可证位于 `app/static/curtain-home/`。Quicksand 字体及许可证位于 `app/static/fonts/`，中文使用系统字体回退。
+六项导航互通。旧记录汇总地址 `/records` 仍可访问。首页使用悬挂纸签，导航样式、插画和 IM Fell English 字体及许可证位于 `app/static/curtain-home/`。其他页面使用 `app/static/navigation.css` 中的纯文字导航，栏目名优先使用系统中的华文宋体。Quicksand 字体及许可证位于 `app/static/fonts/`，中文使用系统字体回退。
 
 ## 环境与启动
 
@@ -55,9 +54,17 @@ resources/
 
 便签位于 `resources/notes/`，使用 UTF-8，文件名必须是有效日期，例如 `2026-09-23.txt`。
 
-保存后刷新即可。页面展示不晚于运行环境当天的最近便签；未来日期可出现在月历，但不会提前成为最新内容。月度便签每页一条，默认显示当月最新便签，上一页查看更早的便签，下一页查看更新的便签；按钮、日期点击和最新便签定位可以切换当前页。文件文本作为文字展示，保留换行。
+保存后刷新即可。页面展示不晚于运行环境当天的最近便签。未来日期可出现在月历，但不会提前成为最新内容。月度便签每页一条，默认显示当月最新便签，上一页查看更早的便签，下一页查看更新的便签。点击月历中有标记的日期可直接查看当天便签。
 
-正在做页面分为技术面和个人面。历史便签按顶格主题行识别，追番、日语、扒谱、音乐、电影、阅读、生活、心情和旅行归入个人面，其余主题默认归入技术面。识别结果可能与写作者的意图不同，可在便签中单独一行写 `[个人]` 或 `[技术]`，后续内容按该标记归类，直到下一个标记。分类只影响双面展示，原始文件和首页内容不会被改写。
+同一屏幕下，最新便签和便签归档各自保持固定高度。长便签保留换行，可在正文内滚动阅读，或用 Tab 聚焦正文后按方向键滚动。切换便签后从首行开始显示。
+
+最新便签和归档优先使用华文宋体。顶格的主题可以单独写一行，例如 `Evals：`，也可以写成 `日语：复习单词`。桌面上主题在左、正文在右，窄屏或主题较长时上下排列。无标题的文字直接显示。
+
+正在做页面分为技术面和个人面。新旧便签都按顶格主题行分类。Blog、追番、日语、扒谱、音乐、电影、阅读、生活、心情和旅行归入个人面，其余主题默认归入技术面。
+
+顶格写 `Blog：`、`blog:` 或单独一行 `Blog`，该主题和后续正文就会出现在个人面，直到下一个主题。Blog 不区分大小写。早期便签中，顶格、无冒号且含「个人blog」或「个人 Blog」的记录只将该行归入个人面。
+
+可单独一行写 `[个人]` 或 `[技术]` 手动指定分类，直到下一个标记。手动标记优先于自动识别。分类只影响双面展示，原始文件和首页内容不会被改写。
 
 将签名写入 `resources/signatures/YYYY-MM-DD.txt`。服务器当天的文件显示在首页顶部和其他页面页尾，保存后刷新生效。文件支持 UTF-8 BOM、多行和 HTML 纯文本转义。当天签名缺失、空白、不可读或编码错误时省略签名区域。可复制 `resources/examples/signature.example.txt` 为日期文件后编辑。
 
@@ -69,7 +76,8 @@ resources/
 | --- | --- |
 | 主页与正在做 | `app/static/index.html`、`app/templates/home.html`、`app/static/now.html` |
 | 公共样式与便签交互 | `app/static/style.css`、`app.js` |
-| 栏目与个人页结构 | `app/static/projects.html`、`records.html`、`record-media.html`、`me.html` |
+| 栏目与个人页结构 | `app/static/records.html`、`record-media.html`、`me.html` |
+| 个人项目画廊 | `app/templates/_external_project_cards.html`、`app/static/projects/` |
 | 书影音与白树 | `app/templates/_media_records.html`、`app/templates/_media_roost.html`、`app/static/media/` |
 | 个人介绍与足迹 | `resources/personal/YYYY-MM-DD.txt`、`resources/footprints/visits.json` |
 | 技术文章内容 | `resources/articles/<分类目录>/YYYY-MM-DD-<slug>.md` 或 `.html` |
@@ -83,7 +91,7 @@ resources/
 
 ## 配置外部项目卡
 
-将已有的 `app/project_cards.json` 复制到 `resources/project_cards.json`，目标已存在时保留目标文件。新环境可复制 [项目卡示例](../resources/examples/project_cards.example.json)。使用 `EVARA_RESOURCES_DIR` 时，文件位于指定资源根目录。实际项目卡配置不纳入 Git，请随站点内容备份。编辑 `resources/project_cards.json`。每个条目填写 `title`（名称）、`description`（简介）和 `url`（HTTP 或 HTTPS 链接）。页面只展示有效的配置项，按数组顺序排列。没有有效项目时显示「暂无项目」。保存后刷新 `/projects` 即可查看。可选字段 `cover` 用于选择配色和图标。可选值为 `loop`（绿色链环）、`cards`（暖橘色卡片）和 `journal`（靛蓝色刊页）。省略或填入未知值时使用 `loop`。
+将已有的 `app/project_cards.json` 复制到 `resources/project_cards.json`，目标已存在时保留目标文件。新环境可复制 [项目卡示例](../resources/examples/project_cards.example.json)。使用 `EVARA_RESOURCES_DIR` 时，文件位于指定资源根目录。实际项目卡配置不纳入 Git，请随站点内容备份。编辑 `resources/project_cards.json`。每个条目填写 `title`（名称）、`description`（简介）和 `url`（HTTP 或 HTTPS 链接）。页面只展示有效的配置项，按数组顺序排列。没有有效项目时显示「暂无项目」。保存后刷新 `/me#projects` 即可查看。可选字段 `cover` 用于选择配色和图标。可选值为 `loop`（绿色链环）、`cards`（暖橘色卡片）和 `journal`（靛蓝色刊页）。省略或填入未知值时使用 `loop`。
 
 ## 发布书影音记录
 

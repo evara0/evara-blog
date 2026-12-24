@@ -75,6 +75,12 @@ def old_personal_page() -> RedirectResponse:
     return RedirectResponse("/me", status_code=307, headers={"Cache-Control": "no-store"})
 
 
+@app.get("/static/projects.html", include_in_schema=False)
+@app.get("/projects", include_in_schema=False)
+def old_projects_page() -> RedirectResponse:
+    return RedirectResponse("/me#projects", status_code=308)
+
+
 @app.get("/static/record-notes.html", include_in_schema=False)
 @app.get("/records/notes", include_in_schema=False)
 def record_notes() -> RedirectResponse:
@@ -154,7 +160,7 @@ def me() -> HTMLResponse:
         content = escape(introduction) if introduction else "个人介绍暂未填写。"
     except (OSError, UnicodeError):
         content = "个人介绍暂时无法读取。"
-    return render_page("me.html", PERSONAL_INTRO=content)
+    return render_page("me.html", PERSONAL_INTRO=content, PROJECT_CARDS=render_project_cards())
 
 
 @app.get("/api/footprints", include_in_schema=False)
@@ -170,8 +176,7 @@ def footprints() -> JSONResponse:
     return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
 
-@app.get("/projects", include_in_schema=False)
-def projects() -> HTMLResponse:
+def render_project_cards() -> str:
     try:
         configured = json.loads(read_text_or_empty(PROJECT_CARDS_FILE))
     except json.JSONDecodeError:
@@ -196,8 +201,7 @@ def projects() -> HTMLResponse:
         if cover not in ("loop", "cards", "journal"):
             cover = "loop"
         cards.append({"title": title.strip(), "description": description.strip(), "url": url, "cover": cover})
-    content = templates.get_template("_external_project_cards.html").render(cards=cards)
-    return render_page("projects.html", PROJECT_CARDS=content)
+    return templates.get_template("_external_project_cards.html").render(cards=cards)
 
 
 @app.get("/blog", include_in_schema=False)

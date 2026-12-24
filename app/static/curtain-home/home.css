@@ -14,8 +14,6 @@
   .site-nav { flex-wrap: wrap; gap: .2rem .3rem; padding-inline: .5rem; }
   .site-nav a { font-size: .75rem; }
   .site-nav a span { padding: .3em .48em; }
-  .site-nav a:nth-child(n+5)::before { display: none; }
-  :root { --reading-dock: calc(var(--nav-dock) + 5rem); }
 }
 
 /* Illustrated frames stretch around real text while retaining their corners. */
@@ -23,16 +21,16 @@ body { overflow-x: clip; }
 .home-signature { width: min(46rem, 95%); max-width: none; }
 .home-signature .daily { margin: 0; padding: 2.4rem 22%; min-height: 6rem; display: block; text-align: center; font-size: clamp(.95rem, 1.5vw, 1.2rem); font-weight: 600; filter: drop-shadow(2px 5px 3px #34201a32); }
 .home-signature .daily::before, .reading .paper-note::before { inset: 0; clip-path: none; mask: none; border-style: solid; box-sizing: border-box; border-radius: 0; box-shadow: none; background: transparent; }
-.home-signature .daily::before { border-width: 1.3rem 8rem; border-image: url('ribbon-art.png') 40 390 fill / 1.3rem 8rem / 0 stretch; }
+.home-signature .daily::before { border-width: 1.3rem 8rem; border-image: url('ribbon-art.webp') 40 390 fill / 1.3rem 8rem / 0 stretch; }
 /* Exclude the tip of the neighboring bird from the source sheet. */
 .home-signature .daily::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 85% 100%, 85% calc(100% - 5px), 60% calc(100% - 5px), 60% 100%, 0 100%); }
 .home-signature .daily::after, .reading .paper-note::after, .section-heading::before, .note .section-heading::after, .section-heading h2::before { display: none; }
 .reading { width: min(94%, 59rem); align-items: start; gap: 1rem; padding-top: .25rem; }
 .reading .paper-note { background: none; border-radius: 0; filter: drop-shadow(2px 5px 3px #34201a32); }
 .reading .articles { padding: 4.5rem 2.9rem 5rem 5.1rem; }
-.reading .articles::before { border-width: 4.3rem 2.5rem 4.8rem 4.8rem; border-image: url('journal-art.png') 150 90 150 150 fill / 4.3rem 2.5rem 4.8rem 4.8rem / 0 stretch; }
+.reading .articles::before { border-width: 4.3rem 2.5rem 4.8rem 4.8rem; border-image: url('journal-art.webp') 150 90 150 150 fill / 4.3rem 2.5rem 4.8rem 4.8rem / 0 stretch; }
 .reading .note { padding: 9.4rem 4.5rem 5rem 3rem; }
-.reading .note::before { border-width: 7.5rem 4rem 5rem 2.7rem; border-image: url('window-art.png') 200 135 140 85 fill / 7.5rem 4rem 5rem 2.7rem / 0 stretch; }
+.reading .note::before { border-width: 7.5rem 4rem 5rem 2.7rem; border-image: url('window-art.webp') 200 135 140 85 fill / 7.5rem 4rem 5rem 2.7rem / 0 stretch; }
 /* The source sheet includes a sliver of the ribbon above the window. */
 .reading .note::before { clip-path: polygon(0 0, 65% 0, 65% 10px, 95% 10px, 95% 0, 100% 0, 100% 100%, 0 100%); }
 .section-heading { justify-content: center; border: 0; padding: 0; gap: .5rem; }
@@ -72,3 +70,13 @@ body { overflow-x: clip; }
 .home-signature .daily { background: linear-gradient(#f0dfd5,#f0dfd5) center / 58% 60% no-repeat; }
 .reading .articles { background: linear-gradient(#f5e7d2,#f5e7d2) center / 75% 75% no-repeat; }
 .reading .note { background: linear-gradient(#f5e7d2,#f5e7d2) center / 60% 45% no-repeat; }
+
+/* Avoid a solid border while the illustration is still downloading. */
+.home-signature .daily::before, .reading .paper-note::before { border-color: transparent; }
+/* Keep each sheet's space. Start its entrance when ready, even if the script fails. */
+@media (scripting: enabled) {
+  .paper-note:not(.art-ready):not(:focus-within) {
+    animation: wait-for-paper 0s 2s backwards;
+  }
+}
+@keyframes wait-for-paper { from { opacity: 0; pointer-events: none; } }

@@ -14,3 +14,13 @@ updateScenery();
 window.addEventListener("scroll", scheduleSceneryUpdate, { passive: true });
 window.addEventListener("resize", scheduleSceneryUpdate);
 window.addEventListener("pageshow", scheduleSceneryUpdate);
+
+// Each sheet uses the same URL as its CSS border image and preload.
+for (const preload of document.querySelectorAll("link[data-paper]")) {
+  const paper = document.querySelector(preload.dataset.paper);
+  if (!paper) continue;
+  const art = new Image();
+  art.src = preload.href;
+  const reveal = () => paper.classList.add("art-ready");
+  art.decode().then(reveal, reveal);
+}

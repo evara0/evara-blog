@@ -52,6 +52,8 @@ def monthly_notes(directory: Path, year: int, month: int) -> list[dict[str, str]
 
 
 PERSONAL_HEADINGS = ("追番", "日语", "扒谱", "音乐", "电影", "阅读", "生活", "心情", "旅行")
+BLOG_HEADING = re.compile(r"blog\s*([：:]|$)", re.IGNORECASE)
+PERSONAL_BLOG_LINE = re.compile(r"[^：:]*个人\s*blog(?![a-z0-9_])[^：:]*", re.IGNORECASE)
 
 
 def categorized_content(content: str) -> dict[str, str]:
@@ -66,8 +68,12 @@ def categorized_content(content: str) -> dict[str, str]:
             explicit = True
             continue
         if not explicit and line == line.lstrip() and stripped:
-            if any(stripped.startswith(word) for word in PERSONAL_HEADINGS):
+            if stripped.startswith(PERSONAL_HEADINGS) or BLOG_HEADING.match(stripped):
                 category = "personal"
+            elif PERSONAL_BLOG_LINE.fullmatch(stripped):
+                # Older notes mention a personal blog in a single untitled entry.
+                sections["personal"].append(line)
+                continue
             elif re.match(r"^[^：:]{1,40}[：:]", stripped):
                 category = "technical"
         sections[category].append(line)
