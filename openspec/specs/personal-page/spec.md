@@ -8,11 +8,11 @@
 
 ### Requirement: 个人简介与足迹
 
-个人页 SHALL 从 `resources/personal/` 中读取文件名为有效 `YYYY-MM-DD.txt` 的日期最新的 UTF-8 文件，以纯文本展示完整个人介绍并保留换行。个人足迹时间线及地图到访点 SHALL 从 `resources/footprints/visits.json` 的数组读取，仅展示已确认的足迹。个人内容文件 SHALL 不纳入 Git，缺失、空或不可读时 SHALL 显示相应状态；原有地图、导航和交互保持可用。
+个人页 SHALL 按个人介绍、个人项目、足迹地图和时间线的顺序展示内容。个人页 SHALL 从 `resources/personal/` 中读取文件名为有效 `YYYY-MM-DD.txt` 的日期最新的 UTF-8 文件，以纯文本展示完整个人介绍并保留换行。个人足迹时间线及地图到访点 SHALL 从 `resources/footprints/visits.json` 的数组读取，仅展示已确认的足迹。个人内容文件 SHALL 不纳入 Git，缺失、空或不可读时 SHALL 显示相应状态；原有地图、导航和交互保持可用。
 
 #### Scenario: 查看个人页
 - **WHEN** 访客进入 `/me` 且存在多个日期介绍文件
-- **THEN** 显示最新有效日期的介绍，以及足迹时间线或其空状态。
+- **THEN** 显示最新有效日期的介绍，接着显示项目画廊或暂无项目提示，再显示足迹地图和时间线或相应状态。
 
 #### Scenario: 文件更新
 - **WHEN** 更新最新介绍文件或到访 JSON 并刷新页面
